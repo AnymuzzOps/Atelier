@@ -70,3 +70,8 @@ html:has(.immersive-app), html:has(.immersive-app) body, html:has(.immersive-app
 
 /* Even before a thumbnail finishes rendering, its fallback must float on black. */
 .floating-fallback .equipment-illustration,.floating-fallback .equipment-illustration.large{background:transparent!important;border:0!important;padding:0!important;color:#DEDCD5!important;box-shadow:none!important}
+
+/* Raster previews are rendered on opaque pure black so all browsers composite
+   the same way. Screen blending makes that black completely disappear. */
+.gallery-preview{mix-blend-mode:screen}
+.gallery-preview .floating-preview-img{background:#000;mix-blend-mode:screen}

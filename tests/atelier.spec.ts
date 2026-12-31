@@ -56,7 +56,12 @@ test('ruleta y movimiento 3D, calibres, máquinas y texturas generadas',async({p
  await expect(stage).toHaveAttribute('data-model-kind','machine')
  await page.goto('/#item/machine/overlock')
  await expect(page.getByRole('heading',{name:'Overlock',exact:true})).toBeVisible()
- if(info.project.name==='chromium')await expect(page.locator('.gallery-preview img')).toHaveCount(4);await page.screenshot({path:'test-results/evidencias/'+info.project.name+'-maquina.png',fullPage:true})
+ if(info.project.name==='chromium'){
+   await expect(page.locator('.gallery-preview img')).toHaveCount(4)
+   const cornerColors=await page.locator('.gallery-preview img').evaluateAll(images=>Promise.all(images.map(async el=>{const im=el as HTMLImageElement;await im.decode();const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d')!;g.drawImage(im,0,0);return Array.from(g.getImageData(0,0,1,1).data)})))
+   expect(cornerColors.every(p=>p[3]===0||p[0]+p[1]+p[2]<=9)).toBe(true)
+ }
+ await page.screenshot({path:'test-results/evidencias/'+info.project.name+'-maquina.png',fullPage:true})
 })
 test('cambio de color, comparación tonal y persistencia en ficha',async({page})=>{
  await page.goto('/#item/fabric/denim')

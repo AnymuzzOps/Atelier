@@ -207,3 +207,20 @@ test('fotos locales, créditos y acceso offline a prensatelas',async({page,conte
  await page.goto('/#prensatelas/antiadherente')
  await expect(page.getByRole('link',{name:'Foto del fabricante ↗'})).toHaveAttribute('href','https://www.janome.com/product/ultra-glide-foot/')
 })
+
+test('gesto vertical real con dedo en muestrario móvil',async({page,browserName})=>{
+ test.skip(browserName!=='chromium','CDP permite enviar un gesto táctil nativo; WebKit comprueba el desplazamiento por rueda.')
+ await page.setViewportSize({width:390,height:844})
+ const cdp=await page.context().newCDPSession(page)
+ await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1})
+ await page.goto('/')
+ const wheel=page.locator('.gallery-wheel')
+ const box=await wheel.boundingBox();expect(box).not.toBeNull()
+ const x=box!.x+box!.width*.5,y=box!.y+box!.height*.83
+ const before=await wheel.evaluate(e=>e.scrollTop)
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]})
+ for(let i=1;i<=8;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-30*i}]});await page.waitForTimeout(18)}
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+ await expect.poll(()=>wheel.evaluate(e=>e.scrollTop)).toBeGreaterThan(before+50)
+ await expect(page.getByRole('heading',{name:'Lino',exact:true})).toBeVisible()
+})

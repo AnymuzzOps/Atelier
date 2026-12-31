@@ -27,7 +27,7 @@ npm run preview
 - 17 lecciones progresivas y 34 preguntas con explicación y progreso persistente; glosario con 23 conceptos.
 - Buscador global y filtros textiles; comparación de hasta tres fichas del mismo tipo.
 - Favoritos, notas, colores, combinaciones, historial, exportación e importación JSON validada.
-- Atelier inmersivo: hero negro, ruleta flotante de géneros, agujas domésticas y 11 prensatelas. Toca y arrastra la tela para plegarla localmente; se relaja suavemente al soltarla.
+- Atelier inmersivo: hero blanco perla y lista vertical desplazable con buscador por nombre y sinónimos de géneros, agujas domésticas y 11 prensatelas. Toca y arrastra la tela para plegarla localmente; se relaja suavemente al soltarla.
 - PWA con manifest, iconos y precaché versionada de los recursos de producción. Las fuentes se consultan en línea; todo el contenido educativo de las fichas está en el código local.
 
 ## Arquitectura
@@ -37,7 +37,7 @@ npm run preview
 - `src/catalog.ts`: consulta de entidades, búsqueda global y resolución de referencias.
 - `src/components/`: componentes de interfaz, textura, laboratorio, detalles, aprendizaje, comparador, cuaderno.
 - `src/App.tsx`: estado y navegación compatible con enlaces antiguos; Home único y ventanas de contenido complementario.
-- `src/components/Studio.tsx`, `StudioModel.tsx`, `model3d.ts`: ruleta, WebGL con contacto textil amortiguado y textura local, zoom y rotación. `FootIllustration.tsx` muestra ilustraciones orientativas de los accesorios.
+- `src/components/Studio.tsx`, `StudioModel.tsx`, `model3d.ts`: lista de desplazamiento nativo, WebGL con contacto textil amortiguado y textura local, zoom y rotación. `FootPhoto.tsx` muestra fotos de referencia con crédito y licencia y `FootIllustration.tsx` conserva los esquemas cuando no hay fotografía libre verificada.
 - `src/styles.css` y `src/app-extra.css`: diseño y responsive; Tailwind CSS 4.
 - `vite.config.ts`: base relativa para subdirectorios y generación de service worker con recursos compilados.
 - `tests/`: pruebas unitarias y de navegador. Las evidencias se guardan en `test-results/evidencias/` al ejecutar Playwright.
@@ -90,6 +90,24 @@ El pipeline de GitHub Actions ya comprobó los datos (9 controles), TypeScript, 
 ## Guía específica de la Nagoya SM698
 
 - 64 recetas por género y tipo de aguja: calibre, patrón recomendado para unión y remate, largo orientativo, tensión, prensatelas y pasos para probar/coser. No se inventan números del selector ni un dial de ancho independiente.
-- 11 prensatelas ilustrados; universal zigzag y ojal de cuatro pasos incluidos según el manual. Los nueve accesorios restantes exigen confirmación de compatibilidad por Nagoya, no solo parecido del anclaje.
+- 11 prensatelas; nueve referencias fotográficas reutilizables y dos esquemas con enlaces al fabricante; universal zigzag y ojal de cuatro pasos incluidos según el manual. Los nueve accesorios restantes exigen confirmación de compatibilidad por Nagoya, no solo parecido del anclaje.
 - El manual del distribuidor confirma largo de 0 a 3,6 y tensión superior habitual 3–4. No especifica el código exacto del sistema de aguja. Los rangos son orientativos, se prueban con las capas e hilos reales y no amplían las capacidades de una máquina doméstica.
 - [Manual original SM698 (PDF)](https://cdn.shopify.com/s/files/1/0681/7769/0816/files/nagoya_sm698_IM_240711.pdf?v=1760018809). El nombre Atelier abre la guía de la máquina. Los nombres de las referencias y «Cómo coser y ajustar» abren fichas completas.
+
+### Créditos fotográficos de prensatelas
+
+Imágenes de Wikimedia Commons, descargadas, recortadas y redimensionadas para uso local y offline. No se garantiza que correspondan a los accesorios originales de Nagoya. Las adaptaciones mantienen la licencia indicada. Los créditos están también en cada ficha.
+
+| Archivo local | Foto original | Autor | Licencia |
+|---|---|---|---|
+| `public/feet/universal.jpg` | [Zigzag foot.jpg](https://commons.wikimedia.org/wiki/File:Zigzag_foot.jpg) | Naberacka | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `public/feet/recta.jpg` | [Naaimachinevoetje-02.jpg](https://commons.wikimedia.org/wiki/File:Naaimachinevoetje-02.jpg) | Algont | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `public/feet/cierre.jpg` | [Zipper foot.jpg](https://commons.wikimedia.org/wiki/File:Zipper_foot.jpg) | Naberacka | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `public/feet/sobrehilado.jpg` | [Overcast foot.jpg](https://commons.wikimedia.org/wiki/File:Overcast_foot.jpg) | Lyndadelz | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `public/feet/basta-invisible.jpg` | [Naaimachinevoetje-07A.jpg](https://commons.wikimedia.org/wiki/File:Naaimachinevoetje-07A.jpg) | Algont | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `public/feet/ojal.jpg` | [Buttonhole foot.jpg](https://commons.wikimedia.org/wiki/File:Buttonhole_foot.jpg) | Naberacka | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `public/feet/boton.jpg` | [Button foot.jpg](https://commons.wikimedia.org/wiki/File:Button_foot.jpg) | Naberacka | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `public/feet/dobladillo-enrollado.jpg` | [Hemmer foot.jpg](https://commons.wikimedia.org/wiki/File:Hemmer_foot.jpg) | Naberacka | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `public/feet/doble-arrastre.jpg` | [Sewing machine foot seam measurements.jpg](https://commons.wikimedia.org/wiki/File:Sewing_machine_foot_seam_measurements.jpg) | epicxero | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+
+Para el antiadherente y el cierre invisible se enlazan las fotografías oficiales de Janome, sin copiarlas al proyecto. El pie de basta invisible se acompaña de referencia del fabricante, ya que la foto libre muestra una guía antigua.

@@ -149,3 +149,18 @@
 @media(max-width:767px){.header-link{display:none}.hero{grid-template-columns:1fr}.hero-textiles{min-height:175px;max-width:300px;width:100%;margin:auto}.detail-header{flex-direction:column}.detail-actions{justify-content:flex-start}.global-search .search-input input{font-size:16px}.search-results{left:0;right:0}.mobile-back{background:none;border:0;padding:0;display:flex}.featured-grid .fabric-select{gap:5px}.featured-grid .fabric-card{padding:5px}.featured-grid .icon-button{min-width:32px;width:32px;padding:4px}}
 
 .color-chip.active svg{color:white;filter:drop-shadow(0 0 1px #343434) drop-shadow(0 1px 1px #343434)}
+
+/* Los railes y el aula disponen de su propio desplazamiento en escritorio.
+   La altura explícita del contenedor evita que flex lo expanda al contenido. */
+@media(min-width:768px){
+ .app{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+ .topbar,.offline-banner{flex:0 0 auto}
+ .main-grid{height:auto;flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr)}
+ .center-panel,.sidebar-scroll{min-height:0;overflow-y:auto}
+ .sidebar{min-height:0}
+}
+.featured-grid .fabric-card{position:relative;align-items:stretch;padding:10px}
+.featured-grid .fabric-select{flex-direction:column;align-items:stretch;gap:10px;padding:0;min-width:0}
+.featured-grid .fabric-card .swatch{width:100%;min-width:0;height:88px;flex:none;border-radius:8px}
+.featured-grid .fabric-card .icon-button{position:absolute;top:14px;right:14px;background:var(--surface);border-color:var(--line)}
+.featured-grid .swatch-meta strong{overflow-wrap:normal;word-break:normal}

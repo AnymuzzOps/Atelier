@@ -42,3 +42,10 @@ La ejecución [#52902614348](https://github.com/AnymuzzOps/Atelier/actions/runs/
 ## Nagoya SM698 · actualización específica
 
 Ejecución [#52961520657](https://github.com/AnymuzzOps/Atelier/actions/runs/52961520657), commit `c3f604737b4adf44e511eb0d9e0a5237897d0bee`: 24 pruebas unitarias y 30 pruebas Playwright de Chromium/WebKit, nueve comprobaciones de datos, TypeScript y Vite aprobados. Se verificaron 64 recetas relacionadas con 11 prensatelas, cambios de aguja y recomendación, patrón y ajuste específicos de la SM698, generación real de WebGL, contacto localizado, evolución de la animación sin reinicio, relajación al soltar, giro/zoom, reducción de movimiento, PWA offline y vista móvil/escritorio. Se verificaron las capturas y la publicación [#52961774603](https://github.com/AnymuzzOps/Atelier/actions/runs/52961774603) con respuesta HTTP del sitio. Los modelos de prensatelas son ilustraciones educativas, no reproducciones físicas a escala; los accesorios no incluidos requieren confirmación de compatibilidad. El manual oficial SM698 está enlazado en la interfaz. No se probó físicamente un iPhone ni la máquina del usuario.
+
+## Fondo perla, catálogo vertical y fotografías (31-12-2026)
+
+- CI [52966605240](https://github.com/AnymuzzOps/Atelier/actions/runs/52966605240): 24 unitarias y 35 Playwright aprobadas. Una prueba de gesto CDP omitida exclusivamente en WebKit (Chromium aprobó el gesto nativo). TypeScript, Vite y checks del catálogo correctos.
+- Publicación de la misma implementación [52966790616](https://github.com/AnymuzzOps/Atelier/actions/runs/52966790616): sitio público y manifest verificados.
+- Comprobado desplazamiento real del listado lateral sin seleccionar accidentalmente, teclado, nombre sin acento, sinónimos, resultado vacío, selección y fotografías locales incluso sin red. Los créditos identifican la fuente y licencia; las referencias no garantizan compatibilidad con la Nagoya.
+- Revisadas capturas de escritorio y 390 px en Chromium/WebKit. No se ha probado en un iPhone físico; el gesto móvil se verificó con eventos táctiles nativos simulados en Chromium.

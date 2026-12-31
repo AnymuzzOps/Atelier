@@ -50,15 +50,31 @@ function spool(m:Mesh,x:number,y:number,z:number,hex:string,h=.43){cylinder(m,[x
 const textures:Texture[]=['cotton','linen','silk','wool','coarse','smooth','satin','chiffon','organza','tulle','velvet','corduroy','knit','rib','fleece','denim','twill','canvas','lace','jacquard','felt','leather','coated','neoprene','crepe','terry']
 export function patternIndex(texture:Texture){return Math.max(0,textures.indexOf(texture))}
 export function fabricMesh(f:Fabric,color:string,flat:boolean,preview=false):Mesh{
- const m:Mesh={data:[]},col=rgb(color),N=preview?24:64;const fluid=.40+f.properties.drape/5*.60
- const pos=(u:number,v:number):V=>{const x=(u-.5)*3.10,y=(v-.5)*2.45
- const fold=flat?.018:Math.sin(u*Math.PI*5.0+v*1.7)*(.24+.23*fluid)*(.65+.35*v)+Math.sin(v*Math.PI*2.15+u*2.7)*(.13+.09*fluid)
- return [x+(flat?0:.17*Math.sin(v*4+u*2)*(u-.5)),y+(flat?0:.23*Math.sin(u*Math.PI*2.7+.5)*(1-v)+.11*Math.sin(v*3.2)),fold]}
- const get=(u:number,v:number):Vertex=>{const p=pos(u,v),n=normal(cross(sub(pos(u+.001,v),p),sub(pos(u,v+.001),p)));return {p,n,uv:[u,v]}}
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){const a=get(x/N,y/N),b=get((x+1)/N,y/N),c=get((x+1)/N,(y+1)/N),d=get(x/N,(y+1)/N);[a,b,c,a,c,d].forEach(v=>vert(m,v,col,1))}
- // Visible fabric edge (illustrative thickness, not a measurement).
- const thick=.012+f.properties.thickness*.012
- for(let i=0;i<N;i++){const u=i/N,v=(i+1)/N;for(const [a,b] of [[pos(u,0),pos(v,0)],[pos(v,1),pos(u,1)],[pos(0,v),pos(0,u)],[pos(1,u),pos(1,v)]])quad(m,a,b,[b[0],b[1],b[2]-thick],[a[0],a[1],a[2]-thick],col,1)}
+ const m:Mesh={data:[]},col=rgb(color),N=preview?30:72
+ const fluid=f.properties.drape/5,body=1-fluid
+ // A loosely suspended swatch: a broad saddle, a single diagonal fold, and
+ // rounded falling edges. Avoid repetitive corrugations and stretched UVs.
+ const pos=(u:number,v:number):V=>{
+   const sx=u-.5,sy=v-.5,fall=1-v
+   if(flat)return [sx*3.10,sy*2.45,0]
+   const broad=Math.sin((u*.91+v*.27+.10)*Math.PI*2)
+   const diagonal=Math.exp(-Math.pow((u-.29-v*.30)/(.17+.08*body),2))
+   const edge=Math.pow(Math.abs(sx)*2,3)
+   const z=(.13+.10*fluid)*broad+(.10+.13*fluid)*diagonal*fall-(.04+.11*fluid)*edge*fall
+   const x=sx*(3.10-.10*fluid*fall)+.055*Math.sin(v*Math.PI)*(1-2*u)
+   const y=sy*2.45-.13*fluid*fall*edge+.065*Math.sin(u*Math.PI*2.0+.4)*fall
+   return [x,y,z]
+ }
+ const get=(u:number,v:number):Vertex=>{
+   const p=pos(u,v),du=sub(pos(u+.001,v),pos(u-.001,v)),dv=sub(pos(u,v+.001),pos(u,v-.001))
+   return {p,n:normal(cross(du,dv)),uv:[u,v]}
+ }
+ // Shared material coordinates on every triangle and both sides of the fabric.
+ // A thin, double-sided surface avoids moving seams at the swatch borders.
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+   const a=get(x/N,y/N),b=get((x+1)/N,y/N),c=get((x+1)/N,(y+1)/N),d=get(x/N,(y+1)/N)
+   ;[a,b,c,a,c,d].forEach(v=>vert(m,v,col,1))
+ }
  return m
 }
 export function needleMesh(n:Needle,gauge:number):Mesh{
@@ -113,15 +129,37 @@ export function machineMesh(e:Machine):Mesh{
  for(const x of [-1.18,1.18])for(const z of [-.45,.45])roundedBox(m,[x,-1.27,z],[.24,.12,.23],dark,0)
  return m
 }
+// Touch input is a local, damped displacement in material space. Both position
+// and normal are differentiated from the same smooth function, so the texture
+// and highlights move coherently without phase resets or detached edges.
+export type FabricContact={u:number;v:number;strength:number;dx:number;dy:number}
+const neutralContact:FabricContact={u:.5,v:.5,strength:0,dx:0,dy:0}
 const vs=`attribute vec3 aPos;attribute vec3 aNormal;attribute vec2 aUV;attribute vec3 aColor;attribute float aMat;
 uniform vec2 uAngle;uniform float uZoom;uniform float uAspect;uniform float uTime;uniform float uMotion;uniform float uDrape;
+uniform vec3 uContact;uniform vec2 uPull;
 varying vec3 vN;varying vec3 vColor;varying vec2 vUV;varying float vMat;varying vec3 vPos;
+float cloth(vec2 uv){
+ vec2 q=uv-uContact.xy;
+ float flex=.65+.35*uDrape;
+ float area=exp(-dot(q,q)/(0.055+0.045*uDrape));
+ float pull=clamp(dot(q,uPull)*1.8,-.32,.32);
+ float local=area*uContact.z*flex*(.52+pull);
+ // Very slow, small settling motion, weighted away from the top edge.
+ float ripple=.027*sin(uv.x*4.1+uv.y*2.4-uTime*.85)*(1.-uv.y)*uMotion;
+ return local+ripple;
+}
 void main(){float t=uTime;vec3 pos=aPos,n=aNormal;
-if(aMat>.5&&aMat<1.5){float ph=aUV.x*12.+aUV.y*4.-t*1.8;float amp=(.035+.12*uDrape)*uMotion;pos.z+=amp*sin(ph)*(1.-aUV.y*.45);pos.y+=amp*.46*sin(aUV.x*8.+t*1.15)*(1.-aUV.y);n=normalize(n+vec3(-amp*3.8*cos(ph),amp*.9*sin(ph),0.));}
-float yaw=uAngle.x+.06*sin(t*.65)*uMotion;float pit=uAngle.y+.035*cos(t*.8)*uMotion;
+if(aMat>.5&&aMat<1.5){
+ float h=cloth(aUV);pos.z+=h;
+ vec2 q=aUV-uContact.xy;float area=exp(-dot(q,q)/(.075+.04*uDrape));
+ pos.xy+=uPull*area*uContact.z*.24;
+ vec2 dh=vec2(cloth(aUV+vec2(.002,0.))-cloth(aUV-vec2(.002,0.)),cloth(aUV+vec2(0.,.002))-cloth(aUV-vec2(0.,.002)))/.004;
+ n=normalize(n-vec3(dh.x/3.10,dh.y/2.45,0.)*n.z);
+}
+float yaw=uAngle.x;float pit=uAngle.y;
 float c=cos(yaw),s=sin(yaw),p=cos(pit),q=sin(pit);
 mat3 ry=mat3(c,0.,-s,0.,1.,0.,s,0.,c);mat3 rx=mat3(1.,0.,0.,0.,p,q,0.,-q,p);
-vec3 w=rx*ry*pos;w.y+=.06*sin(t*.95)*uMotion;vN=rx*ry*n;vColor=aColor;vUV=aUV;vMat=aMat;vPos=w;
+vec3 w=rx*ry*pos;vN=rx*ry*n;vColor=aColor;vUV=aUV;vMat=aMat;vPos=w;
 float base=.51*uZoom;float perspective=5.8/(5.8-w.z);gl_Position=vec4(w.x*base*perspective/max(uAspect,1.),w.y*base*perspective*min(uAspect,1.),-w.z*.12,1.);}`
 const fs=`precision mediump float;varying vec3 vN;varying vec3 vColor;varying vec2 vUV;varying float vMat;varying vec3 vPos;uniform int uPattern;uniform float uTile;uniform float uAtlasReady;uniform sampler2D uAtlas;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -129,15 +167,15 @@ float tex(vec2 p){vec2 t=(uPattern==15||uPattern==16)?fract(p):1.-abs(mod(p,2.)-
 void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 key=normalize(vec3(-.6,.65,.9)),fill=normalize(vec3(.8,.1,.55)),rim=normalize(vec3(.5,.65,-.8));vec3 v=normalize(vec3(0.,0.,5.)-vPos);
 float diffuse=max(0.,dot(n,key)),side=max(0.,dot(n,fill)),edge=max(0.,dot(n,rim));float fresnel=pow(1.-max(dot(n,v),0.),3.);float shine=pow(max(0.,dot(n,normalize(key+v))),vMat>1.5?38.:15.);
 vec3 c=vColor;
-if(vMat>.5&&vMat<1.5){vec2 uv=vUV;float freq=85.;float spec=.055;float repeat=2.1;
-if(uPattern==4||uPattern==11||uPattern==12||uPattern==13||uPattern==18||uPattern==19)repeat=1.25;if(uPattern==15||uPattern==16)repeat=.997;
-if(uPattern==2||uPattern==5||uPattern==6||uPattern==8)spec=.24;
-float a=sin(uv.x*freq*6.283),b=sin(uv.y*freq*6.283),fuzz=hash(floor(uv*480.));float fibers=.95+.06*max(a,b)+.04*(fuzz-.5);
+if(vMat>.5&&vMat<1.5){vec2 uv=vUV;float freq=48.;float spec=.035;float repeat=1.35;
+if(uPattern==4||uPattern==11||uPattern==12||uPattern==13||uPattern==18||uPattern==19)repeat=1.0;if(uPattern==15||uPattern==16)repeat=1.0;
+if(uPattern==2||uPattern==5||uPattern==6||uPattern==8)spec=.11;
+float a=sin(uv.x*freq*6.283),b=sin(uv.y*freq*6.283),fuzz=hash(floor(uv*480.));float fibers=.97+.035*max(a,b)+.016*(fuzz-.5);
 if(uPattern==15||uPattern==16)fibers=.94+.08*sin((uv.x+uv.y*.95)*freq*6.283);
 float grain=tex(uv*repeat);float gx=tex(uv*repeat+vec2(.006,0.))-grain,gy=tex(uv*repeat+vec2(0.,.006))-grain;
-vec3 bn=normalize(n+vec3(gx*.75,gy*.75,0.)*uAtlasReady);diffuse=max(0.,dot(bn,key));side=max(0.,dot(bn,fill));float material=mix(fibers,.42+grain*1.17,uAtlasReady*.94);
+float material=mix(fibers,.76+grain*.48,uAtlasReady);
 if(uPattern==9||uPattern==18){if(uAtlasReady>.5&&grain<.22)discard;}
-float lighting=.36+.72*diffuse+.22*side+.14*edge;vec3 cloth=c*material*lighting+vec3(spec*shine+.08*fresnel*edge);
+float lighting=.53+.50*diffuse+.15*side+.10*edge;vec3 cloth=c*material*lighting+vec3(spec*shine+.08*fresnel*edge);
 gl_FragColor=vec4(clamp(cloth,0.,1.),1.);return;}
 if(vMat>3.5){float w=sin(vUV.y*145.*6.283+vUV.x*1.1);c*=.92+.10*w;}
 if(vMat>1.5&&vMat<2.5){float env=.44+.28*cos(n.x*8.+n.z*5.)+.17*cos(n.y*12.);c=c*(.28+.45*diffuse+.20*side+.38*env)+vec3(.58*shine+.18*fresnel);}
@@ -154,11 +192,11 @@ export function createRenderer(canvas:HTMLCanvasElement,onTextureReady?:()=>void
  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);let count=0,ready=0,disposed=false
  for(const [name,size,offset] of [['aPos',3,0],['aNormal',3,3],['aUV',2,6],['aColor',3,8],['aMat',1,11]] as [string,number,number][]){const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,48,offset*4)}
  const uniform=(name:string)=>gl.getUniformLocation(program,name)
- const angle=uniform('uAngle'),zoom=uniform('uZoom'),aspect=uniform('uAspect'),pattern=uniform('uPattern'),tile=uniform('uTile'),time=uniform('uTime'),motion=uniform('uMotion'),drape=uniform('uDrape'),atlas=uniform('uAtlas'),atlasFlag=uniform('uAtlasReady')
+ const angle=uniform('uAngle'),zoom=uniform('uZoom'),aspect=uniform('uAspect'),pattern=uniform('uPattern'),tile=uniform('uTile'),time=uniform('uTime'),motion=uniform('uMotion'),drape=uniform('uDrape'),atlas=uniform('uAtlas'),atlasFlag=uniform('uAtlasReady'),contact=uniform('uContact'),pull=uniform('uPull')
  const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([128,128,128,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.uniform1i(atlas,0)
  const unsub=subscribeAtlas(()=>{if(disposed||!atlasImage)return;gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlasImage);ready=1;onTextureReady?.()})
  gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0)
- return {mesh(m:Mesh){gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.data),gl.STATIC_DRAW);count=m.data.length/12},draw(x:number,y:number,z:number,p:number,t=0,move=0,drapeValue=.6,preview=false){const d=preview?1:Math.min(devicePixelRatio||1,1.7);const w=Math.max(1,Math.round((canvas.clientWidth||canvas.width||256)*d)),h=Math.max(1,Math.round((canvas.clientHeight||canvas.height||256)*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h};gl.viewport(0,0,w,h);gl.clearColor(0,0,0,preview?1:0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform2f(angle,x,y);gl.uniform1f(zoom,z);gl.uniform1f(aspect,w/h);gl.uniform1i(pattern,p);gl.uniform1f(tile,atlasTiles[p]||0);gl.uniform1f(time,t);gl.uniform1f(motion,move);gl.uniform1f(drape,drapeValue);gl.uniform1f(atlasFlag,ready);canvas.dataset.atlas=ready?'ready':'loading';gl.drawArrays(gl.TRIANGLES,0,count)},dispose(){disposed=true;unsub();gl.deleteTexture(tex);gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.deleteShader(v);gl.deleteShader(f);queueMicrotask(()=>{if(!canvas.isConnected)gl.getExtension("WEBGL_lose_context")?.loseContext()})}}
+ return {mesh(m:Mesh){gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.data),gl.STATIC_DRAW);count=m.data.length/12},draw(x:number,y:number,z:number,p:number,t=0,move=0,drapeValue=.6,preview=false,touch:FabricContact=neutralContact){const d=preview?1:Math.min(devicePixelRatio||1,1.7);const w=Math.max(1,Math.round((canvas.clientWidth||canvas.width||256)*d)),h=Math.max(1,Math.round((canvas.clientHeight||canvas.height||256)*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h};gl.viewport(0,0,w,h);gl.clearColor(0,0,0,preview?1:0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform2f(angle,x,y);gl.uniform1f(zoom,z);gl.uniform1f(aspect,w/h);gl.uniform1i(pattern,p);gl.uniform1f(tile,atlasTiles[p]||0);gl.uniform1f(time,t);gl.uniform1f(motion,move);gl.uniform1f(drape,drapeValue);gl.uniform3f(contact,touch.u,touch.v,touch.strength);gl.uniform2f(pull,touch.dx,touch.dy);gl.uniform1f(atlasFlag,ready);canvas.dataset.atlas=ready?'ready':'loading';gl.drawArrays(gl.TRIANGLES,0,count)},dispose(){disposed=true;unsub();gl.deleteTexture(tex);gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.deleteShader(v);gl.deleteShader(f);queueMicrotask(()=>{if(!canvas.isConnected)gl.getExtension("WEBGL_lose_context")?.loseContext()})}}
 }
 
 // One shared scratch context produces static floating previews. Only the selected

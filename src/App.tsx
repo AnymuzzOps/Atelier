@@ -10,17 +10,21 @@ import {Comparator,Notebook,makeId,type CompareState} from './components/Noteboo
 import {Badge,IconFor,SectionHead} from './components/Common'
 import {Modal} from './components/ColorLab'
 import Texture from './components/Texture'
-import Studio from './components/Studio'
-import type {StudioKind,ModelEntity} from './components/StudioModel'
+import Studio,{type StudioKind,type StudioEntity} from './components/Studio'
+import {presserFeet} from './data/nagoya'
+import {RecipeGuide,FootGuide,MachineGuide,safeNeedles} from './components/NagoyaGuide'
 
-type View='home'|'catalog'|'detail'|'academy'|'projects'|'notebook'|'compare'|'glossary'|'search'
+type View='home'|'catalog'|'detail'|'academy'|'projects'|'notebook'|'compare'|'glossary'|'search'|'foot'|'nagoya'
 type CatalogKind='fabric'|'needle'|'machine'
-type Route={view:View;kind?:CatalogKind;ref?:Ref;q?:string}
+type Route={view:View;kind?:CatalogKind;ref?:Ref;q?:string;footId?:string}
 const kindNames:CatalogKind[]=['fabric','needle','machine']
 const validKinds:Kind[]=['fabric','needle','machine','project','lesson','concept']
 function routeFromHash():Route{
  try{
   const raw=decodeURIComponent(window.location.hash.slice(1));const [what,id]=raw.split('/')
+  if(what==='prensatelas')return {view:'foot',footId:presserFeet.some(f=>f.id===id)?id:'universal'}
+  if(what==='nagoya'||(what==='item'&&id==='machine')||(what==='catalog'&&id==='machine'))return {view:'nagoya'}
+  if(what==='item'&&id==='needle'&&!safeNeedles.some(n=>n.id===raw.split('/')[2]))return {view:'detail',ref:{kind:'needle',id:'universal'}}
   if(what==='item'&&validKinds.includes(id as Kind)){const entity=raw.split('/').slice(2).join('/');if(item(id as Kind,entity))return {view:'detail',ref:{kind:id as Kind,id:entity}}}
   if(what==='catalog'&&kindNames.includes(id as CatalogKind))return {view:'catalog',kind:id as CatalogKind}
   if(what==='search')return {view:'search',q:raw.slice(7)}
@@ -28,7 +32,7 @@ function routeFromHash():Route{
  }catch{/* Recuperar ruta base si la URL está dañada. */}
  return {view:'home'}
 }
-function toHash(r:Route){if(r.view==='detail'&&r.ref)return 'item/'+r.ref.kind+'/'+encodeURIComponent(r.ref.id);if(r.view==='catalog')return 'catalog/'+r.kind;if(r.view==='search')return 'search/'+encodeURIComponent(r.q||'');return r.view}
+function toHash(r:Route){if(r.view==='foot')return 'prensatelas/'+encodeURIComponent(r.footId||'universal');if(r.view==='detail'&&r.ref)return 'item/'+r.ref.kind+'/'+encodeURIComponent(r.ref.id);if(r.view==='catalog')return 'catalog/'+r.kind;if(r.view==='search')return 'search/'+encodeURIComponent(r.q||'');return r.view}
 const initialCompare:CompareState={fabric:[],needle:[],machine:[]}
 const defaultNav=[{label:'Inicio',id:'home',icon:Home},{label:'Géneros',id:'fabric',icon:Layers3},{label:'Agujas',id:'needle',icon:Scissors},{label:'Máquinas',id:'machine',icon:Factory},{label:'Aprender',id:'academy',icon:GraduationCap}] as const
 function HomePage({state,navigate,open,onFavorite}:{state:PersonalState;navigate:(r:Route)=>void;open:(r:Ref)=>void;onFavorite:(r:Ref)=>void}){
@@ -44,10 +48,21 @@ function HomePage({state,navigate,open,onFavorite}:{state:PersonalState;navigate
 export default function App(){
  const [state,setState]=useState<PersonalState>(()=>readState())
  const [route,setRoute]=useState<Route>(routeFromHash)
- const [selected,setSelected]=useState<Ref>(()=>{const r=routeFromHash();return r.ref&&isEquipment(r.ref.kind)?r.ref:r.kind?{kind:r.kind,id:r.kind==='fabric'?'lino':r.kind==='needle'?'universal':'domestica-mecanica'}:{kind:'fabric',id:'lino'}})
- const [detailsOpen,setDetailsOpen]=useState(false)
- const selections=useRef<Record<StudioKind,string>>({fabric:'lino',needle:'universal',machine:'domestica-mecanica'})
- useEffect(()=>{if(route.ref&&isEquipment(route.ref.kind)){setSelected(route.ref);selections.current[route.ref.kind]=route.ref.id}else if(route.view==='catalog'&&route.kind){setSelected({kind:route.kind,id:selections.current[route.kind]})}},[route.view,route.kind,route.ref?.kind,route.ref?.id])
+ const [selected,setSelected]=useState<Ref>(()=>{const r=routeFromHash();return r.ref&&(r.ref.kind==='fabric'||r.ref.kind==='needle')?r.ref:r.kind==='needle'?{kind:'needle',id:'universal'}:{kind:'fabric',id:'lino'}})
+ const [detailsOpen,setDetailsOpen]=useState(false),[machineOpen,setMachineOpen]=useState(false)
+ const selections=useRef<Record<'fabric'|'needle'|'machine'|'foot',string>>({fabric:'lino',needle:'universal',machine:'domestica-mecanica',foot:'universal'})
+ const [fabricContextId,setFabricContextId]=useState(()=>route.ref?.kind==='fabric'?route.ref.id:'lino')
+ const [recipeNeedle,setRecipeNeedle]=useState<string|undefined>()
+ useEffect(()=>{
+   if(route.ref&&(route.ref.kind==='fabric'||route.ref.kind==='needle')){setSelected(route.ref);selections.current[route.ref.kind]=route.ref.id;if(route.ref.kind==='fabric')setFabricContextId(route.ref.id)}
+   else if(route.view==='catalog'&&route.kind&&route.kind!=='machine'){setSelected({kind:route.kind,id:selections.current[route.kind]})}
+   else if(route.view==='foot')selections.current.foot=route.footId||'universal'
+ },[route.view,route.kind,route.ref?.kind,route.ref?.id,route.footId])
+ useEffect(()=>{setRecipeNeedle(undefined)},[fabricContextId])
+ const fabricContext=fabrics.find(f=>f.id===fabricContextId)||fabrics[0]
+ const selectedFoot=presserFeet.find(f=>f.id===route.footId)||presserFeet[0]
+ const studioKind:StudioKind=route.view==='foot'?'foot':selected.kind==='needle'?'needle':'fabric'
+ const studioEntity:StudioEntity=studioKind==='foot'?selectedFoot:(item(studioKind,selected.id)||fabricContext) as StudioEntity
  const [compare,setCompare]=useState<CompareState>(initialCompare)
  const [compareKind,setCompareKind]=useState<CatalogKind>('fabric')
  const tablet=()=>typeof window!=='undefined'&&window.innerWidth>=768&&window.innerWidth<1024
@@ -65,7 +80,7 @@ export default function App(){
  useEffect(()=>{centerRef.current?.scrollTo({top:0,behavior:'auto'});window.scrollTo({top:0,behavior:'auto'})},[route.view,route.kind,route.ref?.id,route.ref?.kind])
  useEffect(()=>{const online=()=>setOffline(false),off=()=>setOffline(true),before=(e:Event)=>{e.preventDefault();setInstallPrompt(e as Event & {prompt:()=>Promise<void>;userChoice:Promise<{outcome:string}>})};window.addEventListener('online',online);window.addEventListener('offline',off);window.addEventListener('beforeinstallprompt',before);return()=>{window.removeEventListener('online',online);window.removeEventListener('offline',off);window.removeEventListener('beforeinstallprompt',before)}},[])
  const navigate=(r:Route)=>{setDetailsOpen(false);setRoute(r);const h=toHash(r);if(window.location.hash.slice(1)!==h)window.location.hash=h;setSearchOpen(false);setMoreOpen(false)}
- const open=(r:Ref)=>{if(isEquipment(r.kind)){setSelected(r);selections.current[r.kind]=r.id}if(!item(r.kind,r.id)){notify('Esta ficha no está disponible.');return}setState(s=>({...s,recent:[r,...s.recent.filter(x=>refKey(x)!==refKey(r))].slice(0,30)}));navigate({view:'detail',ref:r})}
+ const open=(r:Ref)=>{if(r.kind==='machine'){navigate({view:'nagoya'});return}if(r.kind==='needle'&&!safeNeedles.some(n=>n.id===r.id)){notify('Aguja no verificada para la SM698');return}if(isEquipment(r.kind)){setSelected(r);selections.current[r.kind]=r.id}if(!item(r.kind,r.id)){notify('Esta ficha no está disponible.');return}setState(s=>({...s,recent:[r,...s.recent.filter(x=>refKey(x)!==refKey(r))].slice(0,30)}));navigate({view:'detail',ref:r})}
  const favorite=(r:Ref)=>{setState(s=>({...s,favorites:toggleRef(s.favorites,r)}));notify(state.favorites.some(x=>refKey(x)===refKey(r))?'Quitado de favoritos':'Guardado en favoritos')}
  const toggleCompare=(r:Ref)=>{if(!isEquipment(r.kind))return;const k=r.kind;const v=compare[k];if(!v.includes(r.id)&&v.length>=3){notify('Puedes comparar hasta tres elementos de este tipo.');return}setCompare(s=>({...s,[k]:s[k].includes(r.id)?s[k].filter(id=>id!==r.id):[...s[k],r.id]}));setCompareKind(k);notify(v.includes(r.id)?'Quitado del comparador':'Añadido al comparador')}
  const isCompared=(r:Ref)=>isEquipment(r.kind)&&compare[r.kind].includes(r.id)
@@ -78,7 +93,9 @@ export default function App(){
  const results=useMemo(()=>searchCatalog(search),[search]);const totalCompare=Object.values(compare).reduce((a,v)=>a+v.length,0)
  const common={state,onOpen:open,onFavorite:favorite,onCompare:toggleCompare,isCompared,onNote:setNote}
  const active=route.view==='catalog'?route.kind:route.view==='detail'&&route.ref?(isEquipment(route.ref.kind)?route.ref.kind:route.ref.kind==='lesson'?'academy':route.ref.kind==='project'?'home':'academy'):route.view==='academy'||route.view==='glossary'?'academy':'home'
- const chooseKind=(k:StudioKind)=>open({kind:k,id:selections.current[k]})
+ const openFoot=(id:string)=>navigate({view:'foot',footId:id})
+ const pickStudio=(k:StudioKind,id:string)=>{if(k==='foot')openFoot(id);else open({kind:k,id})}
+ const chooseKind=(k:StudioKind)=>pickStudio(k,selections.current[k])
  function nav(id:string){if(kindNames.includes(id as CatalogKind)){navigate({view:'catalog',kind:id as CatalogKind});return}navigate({view:id as View})}
  const back=()=>{if(route.ref){const k=route.ref.kind;if(isEquipment(k))navigate({view:'catalog',kind:k});else if(k==='lesson')navigate({view:'academy'});else if(k==='project')navigate({view:'projects'});else navigate({view:'glossary'})}else navigate({view:'home'})}
  function renderContent(){
@@ -102,9 +119,10 @@ export default function App(){
  }
  async function install(){if(installPrompt){try{await installPrompt.prompt();await installPrompt.userChoice;setInstallPrompt(null)}catch{setInstallInfo(true)}}else setInstallInfo(true)}
  return <div className="atelier-studio-app immersive-app" data-theme="dark">
- <main id="contenido" ref={centerRef} className="immersive-main"><Studio kind={selected.kind as StudioKind} entity={(item(selected.kind,selected.id)||fabrics[0]) as ModelEntity} state={state} onKind={chooseKind} onPick={open} onColor={rgb} onDetails={()=>setDetailsOpen(true)}/></main>
- {detailsOpen&&<Modal title="Ficha completa" onClose={()=>setDetailsOpen(false)}>{selected.kind==='fabric'?<FabricDetail f={item('fabric',selected.id) as Fabric} {...common} onColor={hex=>rgb(selected.id,hex)} onSavePair={(a,b)=>savePair(selected.id,a,b)}/>:selected.kind==='needle'?<NeedleDetail n={item('needle',selected.id) as Needle} {...common}/>:<MachineDetail m={item('machine',selected.id) as Machine} {...common}/>}</Modal>}
- {route.view!=='home'&&route.view!=='catalog'&&!(route.view==='detail'&&route.ref&&isEquipment(route.ref.kind))&&<Modal title={route.view==='academy'?'Academia':route.view==='projects'?'Proyectos':route.view==='notebook'?'Cuaderno':route.view==='compare'?'Comparador':route.view==='glossary'?'Glosario':route.view==='search'?'Búsqueda':'Aprender'} onClose={()=>navigate({view:'home'})}>{renderContent()}</Modal>}
+ <main id="contenido" ref={centerRef} className="immersive-main"><Studio kind={studioKind} entity={studioEntity} state={state} fabricContext={fabricContext} recipeNeedle={recipeNeedle} onRecipeNeedle={setRecipeNeedle} onKind={chooseKind} onPick={pickStudio} onColor={rgb} onDetails={()=>setDetailsOpen(true)} onMachine={()=>setMachineOpen(true)}/></main>
+ {detailsOpen&&<Modal title="Ficha Nagoya SM698" onClose={()=>setDetailsOpen(false)}>{studioKind==='foot'?<FootGuide foot={selectedFoot} onFabric={id=>open({kind:'fabric',id})}/>:studioKind==='fabric'?<><RecipeGuide f={studioEntity as Fabric} needleId={recipeNeedle} onNeedle={setRecipeNeedle} onFoot={openFoot}/><FabricDetail f={studioEntity as Fabric} {...common} focusNagoya onColor={hex=>rgb(studioEntity.id,hex)} onSavePair={(a,b)=>savePair(studioEntity.id,a,b)}/></>:<><RecipeGuide f={fabricContext} needleId={studioEntity.id} onNeedle={id=>open({kind:'needle',id})} onFoot={openFoot}/><NeedleDetail n={studioEntity as Needle} {...common} focusNagoya/></>}</Modal>}
+ {(machineOpen||route.view==='nagoya')&&<Modal title="Mi Nagoya" onClose={()=>{setMachineOpen(false);if(route.view==='nagoya')navigate({view:'home'})}}><MachineGuide/></Modal>}
+ {route.view!=='home'&&route.view!=='catalog'&&route.view!=='foot'&&route.view!=='nagoya'&&!(route.view==='detail'&&route.ref&&isEquipment(route.ref.kind))&&<Modal title={route.view==='academy'?'Academia':route.view==='projects'?'Proyectos':route.view==='notebook'?'Cuaderno':route.view==='compare'?'Comparador':route.view==='glossary'?'Glosario':route.view==='search'?'Búsqueda':'Aprender'} onClose={()=>navigate({view:'home'})}>{renderContent()}</Modal>}
  {toast&&<div className="toast" role="status"><Check size={17}/>{toast}<button className="icon-button" aria-label="Cerrar aviso" onClick={()=>setToast('')}><X size={14}/></button></div>}
  {moreOpen&&<Modal title="Atelier" onClose={()=>setMoreOpen(false)}><div className="card-list">{[{name:'Academia',view:'academy',icon:GraduationCap},{name:'Mi cuaderno',view:'notebook',icon:NotebookPen},{name:'Comparador',view:'compare',icon:GitCompare},{name:'Asistente de proyectos',view:'projects',icon:Lightbulb},{name:'Glosario',view:'glossary',icon:CircleHelp}].map(({name,view,icon:Icon})=><button key={view} className="search-row" onClick={()=>navigate({view:view as View})}><Icon size={20}/><strong>{name}</strong><ArrowRight size={17}/></button>)}<button className="search-row" onClick={()=>{setMoreOpen(false);install()}}><Sparkles size={20}/><strong>Instalar aplicación</strong><ArrowRight size={17}/></button></div></Modal>}
  {installInfo&&<Modal title="Lleva Atelier a tu pantalla de inicio" onClose={()=>setInstallInfo(false)}><ol className="bullet-list"><li>En iPhone o iPad: abre este sitio en Safari, pulsa Compartir y elige «Agregar a pantalla de inicio».</li><li>En Android: abre en Chrome, utiliza el menú y selecciona «Instalar aplicación» o «Agregar a pantalla principal».</li><li>En computador: busca el icono de instalación en Chrome o Edge.</li></ol><p className="footer-note">Tras la primera carga completa, el catálogo se guarda para consultarlo sin conexión. El navegador puede eliminar el almacenamiento local si el dispositivo necesita espacio; exporta tu cuaderno periódicamente.</p></Modal>}

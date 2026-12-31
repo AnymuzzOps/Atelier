@@ -27,7 +27,7 @@ npm run preview
 - 17 lecciones progresivas y 34 preguntas con explicación y progreso persistente; glosario con 23 conceptos.
 - Buscador global y filtros textiles; comparación de hasta tres fichas del mismo tipo.
 - Favoritos, notas, colores, combinaciones, historial, exportación e importación JSON validada.
-- Diseño para escritorio de tres paneles independientes y plegables, tablet y cinco accesos inferiores en teléfono; tema claro/oscuro e iconos propios.
+- Atelier Studio: un Home minimalista con ruleta de referencias a la izquierda (ratón, teclado, arrastre y versión móvil horizontal), selector de categorías y visor WebGL rotatorio con zoom. Las fichas completas, academia y cuaderno se abren en ventanas dentro del Home; tema claro/oscuro.
 - PWA con manifest, iconos y precaché versionada de los recursos de producción. Las fuentes se consultan en línea; todo el contenido educativo de las fichas está en el código local.
 
 ## Arquitectura
@@ -36,7 +36,8 @@ npm run preview
 - `src/services.ts`: compatibilidad, búsqueda y almacenamiento local validado.
 - `src/catalog.ts`: consulta de entidades, búsqueda global y resolución de referencias.
 - `src/components/`: componentes de interfaz, textura, laboratorio, detalles, aprendizaje, comparador, cuaderno.
-- `src/App.tsx`: navegación por hash, estado de aplicación y paneles.
+- `src/App.tsx`: estado y navegación compatible con enlaces antiguos; Home único y ventanas de contenido complementario.
+- `src/components/Studio.tsx`, `StudioModel.tsx`, `model3d.ts`: ruleta, geometría 3D, materiales WebGL, medidas, color y controles de rotación/zoom; alternativa 2D si WebGL no está disponible.
 - `src/styles.css` y `src/app-extra.css`: diseño y responsive; Tailwind CSS 4.
 - `vite.config.ts`: base relativa para subdirectorios y generación de service worker con recursos compilados.
 - `tests/`: pruebas unitarias y de navegador. Las evidencias se guardan en `test-results/evidencias/` al ejecutar Playwright.
@@ -76,7 +77,7 @@ El cuaderno se guarda con LocalStorage, no se transmite a un servidor. La funci�
 
 ## Rigurosidad educativa
 
-Todas las fichas enlazan sus referencias técnicas. La compatibilidad depende de la estructura y gramaje del género, calibre, punta y sistema de aguja, hilo, capas, puntada y modelo de máquina. Las propiedades 1–5 son escalas didácticas relativas para variantes habituales, no resultados de ensayos normalizados; una fibra no determina por sí sola un tejido. Revisa la etiqueta y el manual del fabricante; prueba siempre en un retazo. Las muestras SVG son simulaciones didácticas originales, no fotografías de telas ni representaciones microscópicas. El color real depende del tinte, iluminación y pantalla. Las ilustraciones de maquinaria y agujas son esquemas originales, no planos ni indicaciones de montaje.
+Todas las fichas enlazan sus referencias técnicas. La compatibilidad depende de la estructura y gramaje del género, calibre, punta y sistema de aguja, hilo, capas, puntada y modelo de máquina. Las propiedades 1–5 son escalas didácticas relativas para variantes habituales, no resultados de ensayos normalizados; una fibra no determina por sí sola un tejido. Revisa la etiqueta y el manual del fabricante; prueba siempre en un retazo. Las muestras SVG y los modelos WebGL de las telas son simulaciones didácticas originales, no fotografías de telas ni representaciones microscópicas. Se distinguen patrones de textura y caída; los modelos 3D de agujas y máquinas no están a escala. Se indica el diámetro nominal NM y la longitud cabo-ojo de las variantes domésticas documentadas por SCHMETZ, no un largo total universal. El color real depende del tinte, iluminación y pantalla. Las ilustraciones de maquinaria y agujas son esquemas originales, no planos ni indicaciones de montaje.
 
 ## Licencias y recursos
 
@@ -84,4 +85,4 @@ Los patrones SVG, iconos y textos de la aplicación son originales para este pro
 
 ## Estado de verificación
 
-El pipeline de GitHub Actions ya comprobó los datos (9 controles), TypeScript, la compilación de producción y 20 pruebas unitarias. Consulta [VALIDATION.md](VALIDATION.md) y la última ejecución de [Actions](https://github.com/AnymuzzOps/Atelier/actions) para ver los resultados del navegador y la publicación.
+El pipeline de GitHub Actions ya comprobó los datos (9 controles), TypeScript, la compilación de producción y 20 pruebas unitarias y 30 pruebas de navegador. Consulta [VALIDATION.md](VALIDATION.md) y la última ejecución de [Actions](https://github.com/AnymuzzOps/Atelier/actions) para ver los resultados del navegador y la publicación.

@@ -61,10 +61,10 @@ O ejecuta `npm run check` después de instalar Chromium y WebKit. La suite Playw
 
 1. Publica estos archivos en tu repositorio de GitHub.
 2. En Settings → Pages, selecciona GitHub Actions como fuente.
-3. Ejecuta manualmente el flujo **Publicar Atelier en GitHub Pages** desde Actions. Primero ejecuta las pruebas y compilación, luego publica `dist/`.
+3. El flujo **Publicar Atelier en GitHub Pages** se ejecuta automáticamente tras una validación exitosa de un push a `main`; también puede iniciarse manualmente desde Actions.
 4. Abre la URL de Pages. La base relativa y la navegación por hash no dependen de reescrituras de rutas.
 
-El flujo **Validar Atelier** ejecuta pruebas y compila en cada push/PR, sin publicar. Descarga sus artefactos para ver capturas y resultados. El flujo de publicación es manual para no abrir un sitio público por accidente.
+El flujo **Validar Atelier** ejecuta pruebas y compila en cada push/PR de código. Descarga sus artefactos para ver capturas y resultados. La publicación automática está restringida a validaciones exitosas de pushes del propio repositorio a main.
 
 ### Cloudflare Pages
 
@@ -82,6 +82,6 @@ Todas las fichas enlazan sus referencias técnicas. La compatibilidad depende de
 
 Los patrones SVG, iconos y textos de la aplicación son originales para este proyecto. React, Vite, TypeScript, Tailwind CSS, Lucide, Vitest y Playwright tienen sus propias licencias de software libre; consulta los archivos LICENSE que acompañan sus paquetes. Los enlaces educativos atribuyen a sus fuentes; no se distribuyen sus imágenes ni manuales. Las fuentes tipográficas son las del sistema, sin descargas externas.
 
-## Estado de verificación inicial
+## Estado de verificación
 
-Se ejecutó el comprobador independiente de datos con Node 24 (`npm run check:data`): 9 comprobaciones aprobadas; catálogo, referencias internas, compatibilidades, cuestionarios, almacenamiento y manifest/iconos. También se comprobaron los pares de contraste de los colores base. La instalación de dependencias en el entorno de desarrollo recibió HTTP 403 de npm; por eso todavía no hay `dist/` ni resultados de TypeScript, Vitest, Playwright o evidencias del navegador. La suite CI queda preparada para ejecutar esos controles en el repositorio. Consulta `VALIDATION.md` para ver los detalles sin confundir comprobaciones efectuadas con pruebas pendientes.
+El pipeline de GitHub Actions ya comprobó los datos (9 controles), TypeScript, la compilación de producción y 20 pruebas unitarias. Consulta [VALIDATION.md](VALIDATION.md) y la última ejecución de [Actions](https://github.com/AnymuzzOps/Atelier/actions) para ver los resultados del navegador y la publicación.

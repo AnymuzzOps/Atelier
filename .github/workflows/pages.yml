@@ -36,3 +36,11 @@ jobs:
           path: dist
       - uses: actions/deploy-pages@v4
         id: deployment
+      - name: Verificar sitio público
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          curl --fail --location --retry 12 --retry-all-errors --retry-delay 5 "$PAGE_URL" -o /tmp/atelier-live.html
+          grep -q "Atelier | Aprende, crea y cose" /tmp/atelier-live.html
+          curl --fail --location --retry 6 --retry-all-errors --retry-delay 5 "${PAGE_URL%/}/manifest.webmanifest" -o /tmp/atelier-live-manifest.json
+          grep -q '"display": "standalone"' /tmp/atelier-live-manifest.json

@@ -152,13 +152,18 @@
 
 /* Los railes y el aula disponen de su propio desplazamiento en escritorio.
    La altura explícita del contenedor evita que flex lo expanda al contenido. */
-@media(min-width:768px){
- .app{height:100vh;height:100dvh;min-height:0;overflow:hidden}
- .topbar,.offline-banner{flex:0 0 auto}
- .main-grid{height:auto;flex:1 1 0px;min-height:0;grid-template-rows:minmax(0,1fr);overflow:hidden}
- .center-panel,.sidebar-scroll{min-height:0;overflow-y:auto}
- .sidebar{min-height:0;height:auto;overflow:hidden}
+@media (min-width: 768px){
+ html,body,#root{height:100%;min-height:0;max-height:100%;overflow:hidden}
+ #root>.app{position:fixed;inset:0;display:flex;flex-direction:column;min-height:0;height:100vh;height:100dvh;max-height:100dvh;overflow:hidden}
+ #root>.app>.topbar{height:var(--header-h);min-height:var(--header-h);flex:none}
+ #root>.app>.offline-banner{height:32px;flex:none;line-height:20px}
+ #root>.app>.main-grid{height:calc(100vh - var(--header-h));height:calc(100dvh - var(--header-h));flex:none;min-height:0;grid-template-rows:minmax(0,100%);overflow:hidden}
+ #root>.app:has(>.offline-banner)>.main-grid{height:calc(100dvh - var(--header-h) - 32px)}
+ #root>.app>.main-grid>.center-panel{height:100%;min-height:0;overflow-y:auto}
+ #root>.app>.main-grid>.sidebar{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;min-height:0;overflow:hidden}
+ #root>.app>.main-grid>.sidebar .sidebar-scroll{height:100%;min-height:0;overflow-y:auto}
 }
+
 .featured-grid .fabric-card{position:relative;align-items:stretch;padding:10px}
 .featured-grid .fabric-select{flex-direction:column;align-items:stretch;gap:10px;padding:0;min-width:0}
 .featured-grid .fabric-card .swatch{width:100%;min-width:0;height:88px;flex:none;border-radius:8px}

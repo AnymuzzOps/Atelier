@@ -1,7 +1,9 @@
 name: Validar Atelier
 on:
   push:
+    paths-ignore: ["README.md", "VALIDATION.md", "docs/**"]
   pull_request:
+    paths-ignore: ["README.md", "VALIDATION.md", "docs/**"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,3 +35,10 @@ jobs:
             package-lock.json
           if-no-files-found: warn
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atelier-capturas
+          path: test-results/evidencias/
+          if-no-files-found: warn
+          retention-days: 30

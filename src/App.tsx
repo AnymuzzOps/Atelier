@@ -11,7 +11,7 @@ import {Badge,IconFor,SectionHead} from './components/Common'
 import {Modal} from './components/ColorLab'
 import Texture from './components/Texture'
 import Studio,{type StudioKind,type StudioEntity} from './components/Studio'
-import {presserFeet} from './data/nagoya'
+import {presserFeet,recommendNagoya} from './data/nagoya'
 import {RecipeGuide,FootGuide,MachineGuide,safeNeedles} from './components/NagoyaGuide'
 
 type View='home'|'catalog'|'detail'|'academy'|'projects'|'notebook'|'compare'|'glossary'|'search'|'foot'|'nagoya'
@@ -95,7 +95,7 @@ export default function App(){
  const active=route.view==='catalog'?route.kind:route.view==='detail'&&route.ref?(isEquipment(route.ref.kind)?route.ref.kind:route.ref.kind==='lesson'?'academy':route.ref.kind==='project'?'home':'academy'):route.view==='academy'||route.view==='glossary'?'academy':'home'
  const openFoot=(id:string)=>navigate({view:'foot',footId:id})
  const pickStudio=(k:StudioKind,id:string)=>{if(k==='foot')openFoot(id);else open({kind:k,id})}
- const chooseKind=(k:StudioKind)=>pickStudio(k,selections.current[k])
+ const chooseKind=(k:StudioKind)=>pickStudio(k,k==='needle'&&studioKind==='fabric'?(recipeNeedle||recommendNagoya(fabricContext).needleId):selections.current[k])
  function nav(id:string){if(kindNames.includes(id as CatalogKind)){navigate({view:'catalog',kind:id as CatalogKind});return}navigate({view:id as View})}
  const back=()=>{if(route.ref){const k=route.ref.kind;if(isEquipment(k))navigate({view:'catalog',kind:k});else if(k==='lesson')navigate({view:'academy'});else if(k==='project')navigate({view:'projects'});else navigate({view:'glossary'})}else navigate({view:'home'})}
  function renderContent(){

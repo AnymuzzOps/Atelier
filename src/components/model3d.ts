@@ -125,12 +125,12 @@ vec3 w=rx*ry*pos;w.y+=.06*sin(t*.95)*uMotion;vN=rx*ry*n;vColor=aColor;vUV=aUV;vM
 float base=.51*uZoom;float perspective=5.8/(5.8-w.z);gl_Position=vec4(w.x*base*perspective/max(uAspect,1.),w.y*base*perspective*min(uAspect,1.),-w.z*.12,1.);}`
 const fs=`precision mediump float;varying vec3 vN;varying vec3 vColor;varying vec2 vUV;varying float vMat;varying vec3 vPos;uniform int uPattern;uniform float uTile;uniform float uAtlasReady;uniform sampler2D uAtlas;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-float tex(vec2 p){vec2 t=1.-abs(mod(p,2.)-1.);vec2 cell=vec2(mod(uTile,4.),floor(uTile/4.));return texture2D(uAtlas,(cell+.019+t*.962)/4.).r;}
+float tex(vec2 p){vec2 t=(uPattern==15||uPattern==16)?fract(p):1.-abs(mod(p,2.)-1.);vec2 cell=vec2(mod(uTile,4.),floor(uTile/4.));return texture2D(uAtlas,(cell+.019+t*.962)/4.).r;}
 void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 key=normalize(vec3(-.6,.65,.9)),fill=normalize(vec3(.8,.1,.55)),rim=normalize(vec3(.5,.65,-.8));vec3 v=normalize(vec3(0.,0.,5.)-vPos);
 float diffuse=max(0.,dot(n,key)),side=max(0.,dot(n,fill)),edge=max(0.,dot(n,rim));float fresnel=pow(1.-max(dot(n,v),0.),3.);float shine=pow(max(0.,dot(n,normalize(key+v))),vMat>1.5?38.:15.);
 vec3 c=vColor;
 if(vMat>.5&&vMat<1.5){vec2 uv=vUV;float freq=85.;float spec=.055;float repeat=2.1;
-if(uPattern==4||uPattern==11||uPattern==12||uPattern==13||uPattern==18||uPattern==19)repeat=1.25;
+if(uPattern==4||uPattern==11||uPattern==12||uPattern==13||uPattern==18||uPattern==19)repeat=1.25;if(uPattern==15||uPattern==16)repeat=.997;
 if(uPattern==2||uPattern==5||uPattern==6||uPattern==8)spec=.24;
 float a=sin(uv.x*freq*6.283),b=sin(uv.y*freq*6.283),fuzz=hash(floor(uv*480.));float fibers=.95+.06*max(a,b)+.04*(fuzz-.5);
 if(uPattern==15||uPattern==16)fibers=.94+.08*sin((uv.x+uv.y*.95)*freq*6.283);

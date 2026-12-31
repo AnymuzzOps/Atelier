@@ -2,60 +2,82 @@ import {test,expect} from '@playwright/test'
 import {mkdir} from 'node:fs/promises'
 const viewports=[320,375,390,430,768,1024,1440,1920]
 for(const width of viewports){
- test('responsive '+width+' px, sin desplazamiento horizontal',async({page},info)=>{
+ test('Home responsive '+width+' px, gira la ruleta y conserva ancho',async({page},info)=>{
   await page.setViewportSize({width,height:width<768?844:960})
   await page.goto('/')
-  await expect(page.getByRole('heading',{name:'Cada gran creación comienza con una puntada.'})).toBeVisible()
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true)
-  if(width<768){const nav=page.getByRole('navigation',{name:'Navegación principal móvil'});await expect(nav).toBeVisible();await nav.getByRole('button',{name:'Géneros',exact:true}).click();await expect(page.getByRole('heading',{name:'Géneros',exact:true})).toBeVisible();await page.locator('main').getByLabel('Buscar en muestrario').fill('mezclilla');await expect(page.getByRole('button',{name:/Abrir género.*(Denim|mezclilla)/i}).first()).toBeVisible();await page.getByRole('button',{name:/Abrir género.*(Denim|mezclilla)/i}).first().click()}
-  else {await page.goto('/#item/fabric/denim')}
-  await expect(page.getByRole('heading',{level:1,name:/denim|mezclilla/i})).toBeVisible()
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true)
-  if(width>=768){
-    // La tablet inicia con ambos railes plegados para priorizar el aula.
-    if(width<1024){
-      await expect(page.locator('.sidebar-right .sidebar-scroll')).toBeHidden()
-      await page.getByRole('button',{name:'Expandir equipos',exact:true}).click()
-      await expect(page.locator('.sidebar-right .sidebar-scroll')).toBeVisible()
-      await page.getByRole('button',{name:'Expandir muestrario',exact:true}).click()
-      await expect(page.locator('.sidebar-left .sidebar-scroll')).toBeVisible()
-      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
-    }
-    const geometry=()=>page.evaluate(()=>{const main=document.querySelector('.center-panel')!;const right=document.querySelector('.sidebar-right .sidebar-scroll')!;return {main:[main.scrollHeight,main.clientHeight],right:[right.scrollHeight,right.clientHeight],document:[document.documentElement.scrollHeight,innerHeight]}})
-    console.log('Geometría '+width+': '+JSON.stringify(await geometry()));
-    await expect.poll(async()=>{const g=await geometry();return {main:g.main[0]>g.main[1],right:g.right[0]>g.right[1],document:g.document[0]<=g.document[1]+1}},{message:'Los tres paneles conservan desplazamiento independiente'}).toEqual({main:true,right:true,document:true})
-  }
-  if([390,1440].includes(width)){await mkdir('test-results/evidencias',{recursive:true});await page.screenshot({path:'test-results/evidencias/'+info.project.name+'-'+width+'-laboratorio.png',fullPage:true});await page.goto('/');await expect(page.getByRole('heading',{name:'Cada gran creación comienza con una puntada.'})).toBeVisible();await page.screenshot({path:'test-results/evidencias/'+info.project.name+'-'+width+'-inicio.png',fullPage:true})}
+  await expect(page.getByRole('heading',{name:'Explora, toca, crea.'})).toBeVisible()
+  await expect(page.getByRole('heading',{name:'Lino',exact:true})).toBeVisible()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
+  await page.getByRole('button',{name:'Siguiente en ruleta'}).click()
+  await expect(page.getByRole('heading',{name:'Lino',exact:true})).toHaveCount(0)
+  await page.getByLabel('Buscar en ruleta').fill('mezclilla')
+  await expect(page.getByRole('heading',{name:/denim|mezclilla/i})).toBeVisible()
+  await expect(page.getByRole('heading',{name:'Explora, toca, crea.'})).toBeVisible()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
+  if([390,1440].includes(width)){await mkdir('test-results/evidencias',{recursive:true});await page.screenshot({path:'test-results/evidencias/'+info.project.name+'-'+width+'-studio.png',fullPage:true})}
  })
 }
+test('ruleta, rotación y zoom del modelo, categorías y dimensiones',async({page},info)=>{
+ await page.goto('/#item/fabric/denim')
+ const stage=page.locator('.model-stage')
+ await expect(stage).toHaveAttribute('data-model-kind','fabric')
+ const yaw=await stage.getAttribute('data-yaw')
+ await page.getByRole('button',{name:'Girar a la derecha'}).click()
+ await expect(stage).not.toHaveAttribute('data-yaw',yaw!)
+ const zoom=await stage.getAttribute('data-zoom')
+ await page.getByRole('button',{name:'Acercar modelo'}).click()
+ await expect(stage).not.toHaveAttribute('data-zoom',zoom!)
+ await page.getByRole('button',{name:'Extendido'}).click()
+ await expect(page.getByRole('button',{name:'Extendido'})).toHaveAttribute('aria-pressed','true')
+ if(info.project.name==='chromium'){
+  const draw=await page.locator('.model-stage canvas').evaluate(c=>{const cv=c as HTMLCanvasElement;const gl=cv.getContext('webgl');if(!gl)return false;const pixels=new Uint8Array(4);gl.readPixels(Math.floor(cv.width/2),Math.floor(cv.height/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixels);return pixels[3]>0})
+  expect(draw).toBe(true)
+ }
+ await page.getByRole('button',{name:'Agujas',exact:true}).click()
+ await expect(stage).toHaveAttribute('data-model-kind','needle')
+ await expect(page.getByRole('heading',{name:'Universal',exact:true})).toBeVisible()
+ await page.getByRole('button',{name:'100/16',exact:true}).click()
+ await expect(page.getByText('1,00 mm',{exact:true})).toBeVisible()
+ await expect(page.getByText('33,9 mm',{exact:true})).toBeVisible()
+ await mkdir('test-results/evidencias',{recursive:true});await page.screenshot({path:'test-results/evidencias/'+info.project.name+'-aguja.png',fullPage:true})
+ await page.getByRole('button',{name:'Máquinas',exact:true}).click()
+ await expect(stage).toHaveAttribute('data-model-kind','machine')
+ await page.getByLabel('Seleccionar referencia').selectOption('overlock')
+ await expect(page.getByRole('heading',{name:'Overlock',exact:true})).toBeVisible()
+ await page.screenshot({path:'test-results/evidencias/'+info.project.name+'-maquina.png',fullPage:true})
+})
 test('cambio de color, restauración, comparación tonal y persistencia',async({page})=>{
  await page.goto('/#item/fabric/denim')
- await expect(page.getByRole('heading',{level:1,name:/denim|mezclilla/i})).toBeVisible()
  await page.getByLabel('Color personalizado').fill('#d9a7a7')
  await expect(page.getByLabel('Código hexadecimal')).toHaveValue('#D9A7A7')
- await page.getByRole('button',{name:'Comparar tonos'}).click()
- await page.getByLabel('Segundo color').fill('#a8b5a2')
- await page.getByRole('button',{name:'Guardar combinación'}).click()
- await page.getByRole('textbox',{name:/Notas sobre/}).fill('Retazo probado para Atelier')
- await page.locator('.detail-header').getByRole('button',{name:/Agregar a favoritos/}).click()
+ await page.getByRole('button',{name:'Ver ficha completa'}).click()
+ const dialog=page.getByRole('dialog')
+ await dialog.getByRole('button',{name:'Comparar tonos'}).click()
+ await dialog.getByLabel('Segundo color').fill('#a8b5a2')
+ await dialog.getByRole('button',{name:'Guardar combinación'}).click()
+ await dialog.getByRole('textbox',{name:/Notas sobre/}).fill('Retazo probado para Atelier')
+ await dialog.locator('.detail-header').getByRole('button',{name:/Agregar a favoritos/}).click()
  await page.reload()
- await expect(page.getByRole('textbox',{name:/Notas sobre/})).toHaveValue('Retazo probado para Atelier')
  await expect(page.getByLabel('Código hexadecimal')).toHaveValue('#D9A7A7')
- await expect(page.locator('.detail-header').getByRole('button',{name:/Quitar de favoritos/})).toBeVisible()
- await page.getByRole('button',{name:'Restaurar'}).click()
+ await expect(page.getByRole('button',{name:/Quitar de favoritos/})).toBeVisible()
+ await page.getByRole('button',{name:'Ver ficha completa'}).click()
+ await expect(dialog.getByRole('textbox',{name:/Notas sobre/})).toHaveValue('Retazo probado para Atelier')
+ await dialog.getByRole('button',{name:'Cerrar',exact:true}).click()
+ await page.getByRole('button',{name:'Restaurar color'}).click()
  await expect(page.getByLabel('Código hexadecimal')).not.toHaveValue('#D9A7A7')
  await page.goto('/#notebook')
  await page.getByRole('button',{name:'Colores',exact:true}).click()
  await expect(page.getByText('#D9A7A7 · #A8B5A2')).toBeVisible()
 })
-test('buscador y compatibilidad navegan a fichas relacionadas',async({page})=>{
+test('buscador y compatibilidad navegan dentro del Home',async({page})=>{
  await page.goto('/#item/fabric/denim')
+ await page.getByRole('button',{name:'Ver ficha completa'}).click()
  await expect(page.locator('.compat-list').first().getByText('Jeans',{exact:false}).first()).toBeVisible()
  await page.locator('.compat-row').filter({hasText:/Jeans/}).first().click()
- await expect(page.getByRole('heading',{level:1,name:/jeans|mezclilla/i})).toBeVisible()
+ await expect(page.getByRole('heading',{level:2,name:/jeans|mezclilla/i})).toBeVisible()
  await page.getByRole('textbox',{name:'Buscar en Atelier'}).fill('recubridora')
  await page.locator('.search-results').getByRole('button',{name:/collaretera|recubridora/i}).first().click()
- await expect(page.getByRole('heading',{level:1,name:/collaretera|recubridora/i})).toBeVisible()
+ await expect(page.getByRole('heading',{level:2,name:/collaretera|recubridora/i})).toBeVisible()
 })
 test('comparador, progreso y evaluación',async({page})=>{
  await page.goto('/#compare')
@@ -92,9 +114,9 @@ test('PWA: manifest, iconos, service worker y navegación sin red',async({page,c
  await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller))
  await context.setOffline(true)
  await page.reload()
- await expect(page.getByRole('heading',{level:1,name:/lino/i})).toBeVisible()
+ await expect(page.getByRole('heading',{level:2,name:/lino/i})).toBeVisible()
  await page.goto('/#item/needle/universal')
- await expect(page.getByRole('heading',{level:1,name:/universal/i})).toBeVisible()
+ await expect(page.getByRole('heading',{level:2,name:/universal/i})).toBeVisible()
  await context.setOffline(false)
 })
 test('tema oscuro y consola sin errores de aplicación',async({page})=>{
@@ -105,6 +127,6 @@ test('tema oscuro y consola sin errores de aplicación',async({page})=>{
  await page.reload()
  await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
  await page.goto('/#item/fabric/lino')
- await expect(page.getByRole('heading',{level:1,name:/lino/i})).toBeVisible()
+ await expect(page.getByRole('heading',{level:2,name:/lino/i})).toBeVisible()
  expect(errs).toEqual([])
 })

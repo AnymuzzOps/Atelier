@@ -12,6 +12,15 @@ for(const width of viewports){
   await expect(page.getByRole('heading',{level:1,name:/denim|mezclilla/i})).toBeVisible()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true)
   if(width>=768){
+    // La tablet inicia con ambos railes plegados para priorizar el aula.
+    if(width<1024){
+      await expect(page.locator('.sidebar-right .sidebar-scroll')).toBeHidden()
+      await page.getByRole('button',{name:'Expandir equipos',exact:true}).click()
+      await expect(page.locator('.sidebar-right .sidebar-scroll')).toBeVisible()
+      await page.getByRole('button',{name:'Expandir muestrario',exact:true}).click()
+      await expect(page.locator('.sidebar-left .sidebar-scroll')).toBeVisible()
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
+    }
     const geometry=()=>page.evaluate(()=>{const main=document.querySelector('.center-panel')!;const right=document.querySelector('.sidebar-right .sidebar-scroll')!;return {main:[main.scrollHeight,main.clientHeight],right:[right.scrollHeight,right.clientHeight],document:[document.documentElement.scrollHeight,innerHeight]}})
     console.log('Geometría '+width+': '+JSON.stringify(await geometry()));
     await expect.poll(async()=>{const g=await geometry();return {main:g.main[0]>g.main[1],right:g.right[0]>g.right[1],document:g.document[0]<=g.document[1]+1}},{message:'Los tres paneles conservan desplazamiento independiente'}).toEqual({main:true,right:true,document:true})

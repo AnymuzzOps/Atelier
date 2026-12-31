@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef,useState,type CSSProperties,type PointerEvent} from 'react'
 import {ChevronUp,ChevronDown,ChevronLeft,ChevronRight,Layers3,Scissors,Factory,Heart,GitCompare,RotateCcw,Ruler,Info,Search,ArrowUpRight} from 'lucide-react'
 import {fabrics,needles,machines,labels} from '../catalog'
-import {includesQuery,validHex,type Ref,type PersonalState} from '../services'
+import {includesQuery,normalize,validHex,type Ref,type PersonalState} from '../services'
 import type {Fabric,Needle,Machine} from '../data/types'
 import {Difficulty,EquipmentIllustration,levelLabel} from './Common'
 import Texture from './Texture'
@@ -14,21 +14,29 @@ const gaugeUS:Record<number,number>={60:8,65:9,70:10,75:11,80:12,90:14,100:16,11
 const systems:Record<string,string>={universal:'130/705 H',jersey:'130/705 H SUK',stretch:'130/705 H-S',jeans:'130/705 H-J',microtex:'130/705 H-M',cuero:'130/705 H LL',bordado:'130/705 H-E',quilting:'130/705 H-Q',topstitch:'130/705 H-N'}
 const refSchmetz='https://www.schmetz.com/mm/media/web/7_tochtergesellschaften/bilder_18/schmetz/pdfs_4/datenblaetter/gegenueberstellung/Schmetz_DB_Gegenueberstellung_ES.pdf'
 const wrap=(i:number,n:number)=>((i%n)+n)%n
+function wheelSearch(kind:StudioKind,query:string){
+ const q=normalize(query)
+ const score=(e:ModelEntity)=>{const names=[e.name,e.id,...e.aliases].map(normalize);return names.some(n=>n===q)?0:names.some(n=>n.startsWith(q))?1:includesQuery(query,names)?2:3}
+ return lists[kind].filter(e=>includesQuery(query,[e.name,e.id,...e.aliases,e.description])).sort((a,b)=>q?score(a)-score(b):0)
+}
 function Tile({kind,e,state}:{kind:StudioKind;e:ModelEntity;state:PersonalState}){return <span className="wheel-thumb">{kind==='fabric'?<Texture type={(e as Fabric).texture} color={state.colors[e.id]||(e as Fabric).color} label={e.name}/>:<EquipmentIllustration kind={kind} id={e.id}/>}</span>}
 function Wheel({kind,selected,state,onPick}:{kind:StudioKind;selected:ModelEntity;state:PersonalState;onPick:(ref:Ref)=>void}){
- const [q,setQ]=useState(''),drag=useRef<{x:number;y:number}|null>(null),lastWheel=useRef(0),dragged=useRef(false)
- const entries=useMemo(()=>lists[kind].filter(e=>includesQuery(q,[e.name,e.id,...e.aliases,e.description])),[kind,q]);const active=Math.max(0,entries.findIndex(e=>e.id===selected.id))
+ const [q,setQ]=useState(''),wheelRef=useRef<HTMLDivElement>(null),drag=useRef<{x:number;y:number}|null>(null),lastWheel=useRef(0),dragged=useRef(false)
+ const entries=useMemo(()=>wheelSearch(kind,q),[kind,q]);const active=Math.max(0,entries.findIndex(e=>e.id===selected.id))
  useEffect(()=>setQ(''),[kind])
  const step=(delta:number)=>{if(!entries.length)return;const e=entries[wrap(active+delta,entries.length)];onPick({kind,id:e.id})}
+ const stepRef=useRef(step);stepRef.current=step
+ const countRef=useRef(entries.length);countRef.current=entries.length
+ useEffect(()=>{const wheel=wheelRef.current;if(!wheel)return;const handler=(e:WheelEvent)=>{if(countRef.current<2)return;e.preventDefault();const now=Date.now();const delta=e.deltaY||e.deltaX;if(Math.abs(delta)>2&&now-lastWheel.current>125){lastWheel.current=now;stepRef.current(delta>0?1:-1)}};wheel.addEventListener('wheel',handler,{passive:false});return()=>wheel.removeEventListener('wheel',handler)},[])
  const pick=(e:ModelEntity)=>onPick({kind,id:e.id})
  function start(e:PointerEvent<HTMLDivElement>){drag.current={x:e.clientX,y:e.clientY};dragged.current=false}
  function end(e:PointerEvent<HTMLDivElement>){const a=drag.current;drag.current=null;if(!a)return;const dx=e.clientX-a.x,dy=e.clientY-a.y;const delta=Math.abs(dy)>Math.abs(dx)?dy:dx;if(Math.abs(delta)>28){dragged.current=true;step(delta>0?-Math.min(4,Math.ceil(Math.abs(delta)/95)):Math.min(4,Math.ceil(Math.abs(delta)/95)));setTimeout(()=>dragged.current=false,150)}}
  const visible=entries.length>5?[-2,-1,0,1,2].map(i=>({e:entries[wrap(active+i,entries.length)],offset:i})):entries.map((e,i)=>({e,offset:i-active}))
  return <aside className="studio-wheel-panel" aria-label="Ruleta del catálogo">
   <div className="wheel-heading"><span className="studio-kicker">MUESTRARIO</span><h2>{labels[kind]}</h2><span className="wheel-count">{entries.length} / {lists[kind].length} referencias</span></div>
-  <label className="wheel-search"><Search size={16}/><input aria-label="Buscar en ruleta" placeholder={'Buscar '+labels[kind].toLowerCase()+'…'} value={q} onChange={e=>{const value=e.target.value;setQ(value);const a=lists[kind].filter(z=>includesQuery(value,[z.name,z.id,...z.aliases,z.description]));if(a.length&&!a.some(z=>z.id===selected.id))pick(a[0])}}/></label>
+  <label className="wheel-search"><Search size={16}/><input aria-label="Buscar en ruleta" placeholder={'Buscar '+labels[kind].toLowerCase()+'…'} value={q} onChange={e=>{const value=e.target.value;setQ(value);const a=wheelSearch(kind,value);if(value.trim()&&a.length&&a[0].id!==selected.id)pick(a[0])}}/></label>
   <div className="wheel-control"><button className="wheel-step" type="button" aria-label="Anterior en ruleta" onClick={()=>step(-1)} disabled={entries.length<2}><ChevronUp className="wheel-vertical" size={22}/><ChevronLeft className="wheel-horizontal" size={22}/></button>
-  <div className="wheel-arc" role="group" tabIndex={0} aria-label="Gira la ruleta con el ratón o desliza" onWheel={e=>{const now=Date.now();if(Math.abs(e.deltaY||e.deltaX)>2&&now-lastWheel.current>125){lastWheel.current=now;step((e.deltaY||e.deltaX)>0?1:-1)}}} onPointerDown={start} onPointerUp={end} onPointerCancel={()=>drag.current=null} onKeyDown={e=>{if(['ArrowDown','ArrowRight','ArrowUp','ArrowLeft'].includes(e.key)){e.preventDefault();step(e.key==='ArrowDown'||e.key==='ArrowRight'?1:-1)}}}>
+  <div ref={wheelRef} className="wheel-arc" role="group" tabIndex={0} aria-label="Gira la ruleta con el ratón o desliza" onPointerDown={start} onPointerUp={end} onPointerCancel={()=>drag.current=null} onKeyDown={e=>{if(['ArrowDown','ArrowRight','ArrowUp','ArrowLeft'].includes(e.key)){e.preventDefault();step(e.key==='ArrowDown'||e.key==='ArrowRight'?1:-1)}}}>
    <div className="wheel-ring" aria-hidden="true"/>
    {visible.map(({e,offset})=><button key={e.id} className={'wheel-item '+(e.id===selected.id?'wheel-active':'')} style={{'--offset':offset,'--arc':Math.abs(offset)} as CSSProperties} aria-label={'Elegir '+e.name} aria-pressed={e.id===selected.id} onClick={()=>{if(!dragged.current)pick(e)}}><Tile kind={kind} e={e} state={state}/><span>{e.name}</span></button>)}
    {!entries.length&&<p className="wheel-empty">Sin coincidencias</p>}

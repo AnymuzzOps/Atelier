@@ -19,6 +19,11 @@ for(const width of viewports){
 }
 test('ruleta, rotación y zoom del modelo, categorías y dimensiones',async({page},info)=>{
  await page.goto('/#item/fabric/denim')
+ const wheel=page.locator('.wheel-arc')
+ await wheel.hover()
+ await page.mouse.wheel(0,130)
+ await expect(page.getByRole('heading',{name:'Denim o mezclilla',exact:true})).toHaveCount(0)
+ await page.getByLabel('Seleccionar referencia').selectOption('denim')
  const stage=page.locator('.model-stage')
  await expect(stage).toHaveAttribute('data-model-kind','fabric')
  const yaw=await stage.getAttribute('data-yaw')

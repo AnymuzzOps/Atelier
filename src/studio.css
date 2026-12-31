@@ -80,3 +80,5 @@
 @media(prefers-reduced-motion:reduce){.wheel-item{transition:none}}
 /* Reset the old fixed three-panel workspace for the single scrollable Home. */
 html:has(.atelier-studio-app),html:has(.atelier-studio-app) body,html:has(.atelier-studio-app) #root{height:auto;max-height:none;min-height:100%;overflow:visible}
+
+.model-ruler span{position:absolute;right:4px;white-space:nowrap}.model-ruler span:nth-child(1){top:4%}.model-ruler span:nth-child(2){top:82%}.model-ruler span:nth-child(3){bottom:0}

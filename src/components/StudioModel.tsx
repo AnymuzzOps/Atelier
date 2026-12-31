@@ -1,32 +1,45 @@
 import {useEffect,useMemo,useRef,useState,type PointerEvent as ReactPointerEvent} from 'react'
-import {RotateCcw,RotateCw,ZoomIn,ZoomOut,Move,Box,Maximize2,Minimize2} from 'lucide-react'
 import type {Fabric,Needle,Machine} from '../data/types'
 import {createRenderer,fabricMesh,needleMesh,machineMesh,patternIndex} from './model3d'
 import Texture from './Texture'
 import {EquipmentIllustration} from './Common'
 export type StudioKind='fabric'|'needle'|'machine'
 export type ModelEntity=Fabric|Needle|Machine
-export default function StudioModel({kind,entity,color,gauge=80,flat=false}:{kind:StudioKind;entity:ModelEntity;color:string;gauge?:number;flat?:boolean}){
- const canvas=useRef<HTMLCanvasElement>(null),renderer=useRef<ReturnType<typeof createRenderer>|null>(null),drag=useRef<{x:number;y:number;a:number;b:number}|null>(null)
- const defaults=kind==='fabric'?[-.23,.17,1]:kind==='needle'?[.05,.02,1.15]:[-.32,.12,1]
- const [view,setView]=useState(defaults),[fallback,setFallback]=useState(false),[expanded,setExpanded]=useState(false)
- const mesh=useMemo(()=>kind==='fabric'?fabricMesh(entity as Fabric,color,flat):kind==='needle'?needleMesh(entity as Needle,gauge):machineMesh(entity as Machine),[kind,entity,color,gauge,flat])
+export default function StudioModel({kind,entity,color,gauge=80,flat=false,preview=false}:{kind:StudioKind;entity:ModelEntity;color:string;gauge?:number;flat?:boolean;preview?:boolean}){
+ const canvas=useRef<HTMLCanvasElement>(null),renderer=useRef<ReturnType<typeof createRenderer>|null>(null),stage=useRef<HTMLDivElement>(null)
+ const pointers=useRef(new Map<number,{x:number;y:number}>()),pinch=useRef<{distance:number;zoom:number}|null>(null),drag=useRef<{x:number;y:number;a:number;b:number}|null>(null)
+ const defaults=kind==='fabric'?[-.31,.12,1.04]:kind==='needle'?[.12,.06,1.12]:[-.44,.19,1.02]
+ const [view,setView]=useState(defaults),[fallback,setFallback]=useState(false),[reduced,setReduced]=useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+ const mesh=useMemo(()=>kind==='fabric'?fabricMesh(entity as Fabric,color,flat,preview):kind==='needle'?needleMesh(entity as Needle,gauge):machineMesh(entity as Machine),[kind,entity,color,gauge,flat,preview])
  const pattern=kind==='fabric'?patternIndex((entity as Fabric).texture):0
- useEffect(()=>{setView(defaults);setExpanded(false)},[kind,entity.id])
- useEffect(()=>{const c=canvas.current;if(!c)return;try{renderer.current=createRenderer(c);setFallback(!renderer.current)}catch{setFallback(true)}const lost=(e:Event)=>{e.preventDefault();setFallback(true)};c.addEventListener('webglcontextlost',lost);return()=>{c.removeEventListener('webglcontextlost',lost);renderer.current?.dispose();renderer.current=null}},[])
- useEffect(()=>{renderer.current?.mesh(mesh);renderer.current?.draw(...view as [number,number,number],pattern)},[mesh,pattern])
- useEffect(()=>{const draw=()=>renderer.current?.draw(...view as [number,number,number],pattern);draw();const c=canvas.current;const ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(draw):null;if(c)ro?.observe(c);return()=>ro?.disconnect()},[view,pattern])
+ const drape=kind==='fabric'?(entity as Fabric).properties.drape/5:.3
+ const latest=useRef({view,pattern,drape,flat,reduced,preview});latest.current={view,pattern,drape,flat,reduced,preview}
+ useEffect(()=>{setView(defaults)},[kind,entity.id])
+ useEffect(()=>{const m=window.matchMedia('(prefers-reduced-motion: reduce)');const fn=()=>setReduced(m.matches);m.addEventListener?.('change',fn);return()=>m.removeEventListener?.('change',fn)},[])
+ useEffect(()=>{
+   const c=canvas.current;if(!c)return
+   try{renderer.current=createRenderer(c);setFallback(!renderer.current)}catch{setFallback(true)}
+   const lost=(e:Event)=>{e.preventDefault();setFallback(true)};c.addEventListener('webglcontextlost',lost)
+   let frame=0,last=0,start=performance.now(),disposed=false
+   let visible=true;const io=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(([e])=>{visible=e.isIntersecting}):null;if(stage.current)io?.observe(stage.current)
+   const draw=(now:number,force=false)=>{const s=latest.current;if(!renderer.current||disposed||!visible||document.hidden)return;const animated=!s.preview&&!s.reduced&&!s.flat
+     if(force||animated&&now-last>34){last=now;const t=animated?(now-start)/1000:0;renderer.current.draw(s.view[0],s.view[1],s.view[2],s.pattern,t,animated?1:0,s.drape,s.preview);if(animated&&stage.current&&Math.floor(t*5)!==Number(stage.current.dataset.frame))stage.current.dataset.frame=String(Math.floor(t*5))}
+   }
+   const tick=(now:number)=>{draw(now);frame=requestAnimationFrame(tick)};if(!preview)frame=requestAnimationFrame(tick)
+   const refresh=()=>draw(performance.now(),true)
+   const ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(refresh):null;ro?.observe(c);const warm=setTimeout(refresh,280),warm2=setTimeout(refresh,1100)
+   return()=>{disposed=true;cancelAnimationFrame(frame);clearTimeout(warm);clearTimeout(warm2);io?.disconnect();ro?.disconnect();c.removeEventListener('webglcontextlost',lost);renderer.current?.dispose();renderer.current=null}
+ },[preview])
+ useEffect(()=>{renderer.current?.mesh(mesh);renderer.current?.draw(view[0],view[1],view[2],pattern,0,0,drape,preview)},[mesh,pattern])
+ useEffect(()=>{renderer.current?.draw(view[0],view[1],view[2],pattern,0,0,drape,preview)},[view,pattern,reduced])
  const rotate=(d:number)=>setView(v=>[v[0]+d,v[1],v[2]])
- const zoom=(d:number)=>setView(v=>[v[0],v[1],Math.max(.62,Math.min(2.4,v[2]+d))])
- function down(e:ReactPointerEvent<HTMLDivElement>){if(e.button!==0)return;drag.current={x:e.clientX,y:e.clientY,a:view[0],b:view[1]};e.currentTarget.setPointerCapture(e.pointerId)}
- function move(e:ReactPointerEvent<HTMLDivElement>){const a=drag.current;if(!a)return;setView(v=>[a.a+(e.clientX-a.x)*.012,Math.max(-1.35,Math.min(1.35,a.b+(e.clientY-a.y)*.012)),v[2]])}
- return <section className={'studio-model '+(expanded?'model-expanded':'')} aria-label="Visor tridimensional">
-  <div className="model-tools-top"><span><Box size={16}/>{fallback?'Ilustración alternativa':'MODELO 3D'}</span><button type="button" aria-label={expanded?'Reducir visor':'Ampliar visor'} title={expanded?'Reducir visor':'Ampliar visor'} onClick={()=>setExpanded(v=>!v)}>{expanded?<Minimize2 size={18}/>:<Maximize2 size={18}/>}</button></div>
-  <div className="model-stage" role="img" aria-label={'Modelo interactivo de '+entity.name} tabIndex={0} data-model-kind={kind} data-yaw={view[0].toFixed(3)} data-zoom={view[2].toFixed(2)} onPointerDown={down} onPointerMove={move} onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null} onKeyDown={e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-'].includes(e.key)){e.preventDefault();if(e.key==='ArrowLeft')rotate(-.2);if(e.key==='ArrowRight')rotate(.2);if(e.key==='ArrowUp')setView(v=>[v[0],Math.min(1.35,v[1]+.2),v[2]]);if(e.key==='ArrowDown')setView(v=>[v[0],Math.max(-1.35,v[1]-.2),v[2]]);if(e.key==='+')zoom(.2);if(e.key==='-')zoom(-.2)}}}>
-   <div className="model-shadow"/><canvas ref={canvas} className={fallback?'webgl-unavailable':''} aria-hidden="true"/>
-   {fallback&&<div className="model-fallback" style={{transform:'perspective(700px) rotateY('+view[0]+'rad) rotateX('+view[1]+'rad) scale('+view[2]+')'}}>{kind==='fabric'?<Texture type={(entity as Fabric).texture} color={color} label={entity.name}/>:<EquipmentIllustration kind={kind} id={entity.id} large/>}</div>}
-   {kind==='needle'&&<div className="model-ruler" aria-hidden="true"><span>Cabo</span><span>Ojo</span><span>Punta</span></div>}
-  </div>
-  <div className="model-tools-bottom"><span><Move size={15}/> Arrastra para girar</span><div><button type="button" aria-label="Girar a la izquierda" onClick={()=>rotate(-.3)}><RotateCcw size={17}/></button><button type="button" aria-label="Girar a la derecha" onClick={()=>rotate(.3)}><RotateCw size={17}/></button><button type="button" aria-label="Alejar modelo" onClick={()=>zoom(-.2)}><ZoomOut size={17}/></button><button type="button" aria-label="Acercar modelo" onClick={()=>zoom(.2)}><ZoomIn size={17}/></button><button type="button" className="reset-view" aria-label="Restablecer vista" onClick={()=>setView(defaults)}>↺</button></div></div>
- </section>
+ const zoom=(d:number)=>setView(v=>[v[0],v[1],Math.max(.7,Math.min(2.2,v[2]+d))])
+ const distance=()=>{const [a,b]=[...pointers.current.values()];return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0}
+ function down(e:ReactPointerEvent<HTMLDivElement>){if(preview||e.button!==0)return;e.stopPropagation();pointers.current.set(e.pointerId,{x:e.clientX,y:e.clientY});e.currentTarget.setPointerCapture(e.pointerId);if(pointers.current.size===2){pinch.current={distance:distance(),zoom:view[2]};drag.current=null}else drag.current={x:e.clientX,y:e.clientY,a:view[0],b:view[1]}}
+ function move(e:ReactPointerEvent<HTMLDivElement>){if(!pointers.current.has(e.pointerId))return;e.stopPropagation();pointers.current.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch.current&&pointers.current.size===2){const p=pinch.current,d=distance();setView(v=>[v[0],v[1],Math.max(.7,Math.min(2.2,p.zoom*d/Math.max(p.distance,1))) ]);return}const a=drag.current;if(a)setView(v=>[a.a+(e.clientX-a.x)*.013,Math.max(-1.35,Math.min(1.35,a.b+(e.clientY-a.y)*.013)),v[2]])}
+ function up(e:ReactPointerEvent<HTMLDivElement>){if(preview)return;e.stopPropagation();pointers.current.delete(e.pointerId);drag.current=null;pinch.current=null}
+ return <div ref={stage} className={'floating-model '+(preview?'model-preview':'model-active')+(fallback?' model-fallback-active':'')} role={preview?undefined:'img'} aria-label={preview?undefined:'Modelo tridimensional interactivo de '+entity.name} tabIndex={preview?undefined:0} data-model-kind={kind} data-yaw={view[0].toFixed(3)} data-zoom={view[2].toFixed(2)} data-motion={!preview&&!reduced&&!flat?'on':'off'} data-frame="0" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={()=>{if(!preview)setView(v=>[v[0],v[1],v[2]>1.4?defaults[2]:1.7])}} onKeyDown={e=>{if(!preview&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-','0'].includes(e.key)){e.stopPropagation();e.preventDefault();if(e.key==='ArrowLeft')rotate(-.2);if(e.key==='ArrowRight')rotate(.2);if(e.key==='ArrowUp')setView(v=>[v[0],Math.min(1.35,v[1]+.2),v[2]]);if(e.key==='ArrowDown')setView(v=>[v[0],Math.max(-1.35,v[1]-.2),v[2]]);if(e.key==='+')zoom(.2);if(e.key==='-')zoom(-.2);if(e.key==='0')setView(defaults)}}}>
+   <canvas ref={canvas} className={fallback?'webgl-unavailable':''} aria-hidden="true"/>
+   {fallback&&<div className="floating-fallback" style={{transform:'perspective(700px) rotateY('+view[0]+'rad) rotateX('+view[1]+'rad) scale('+view[2]+')'}}>{kind==='fabric'?<Texture type={(entity as Fabric).texture} color={color} label={entity.name}/>:<EquipmentIllustration kind={kind} id={entity.id} large/>}</div>}
+ </div>
 }

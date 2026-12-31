@@ -8,9 +8,13 @@ for(const width of viewports){
   await expect(page.getByRole('heading',{name:'Cada gran creación comienza con una puntada.'})).toBeVisible()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true)
   if(width<768){const nav=page.getByRole('navigation',{name:'Navegación principal móvil'});await expect(nav).toBeVisible();await nav.getByRole('button',{name:'Géneros',exact:true}).click();await expect(page.getByRole('heading',{name:'Géneros',exact:true})).toBeVisible();await page.locator('main').getByLabel('Buscar en muestrario').fill('mezclilla');await expect(page.getByRole('button',{name:/Abrir género.*(Denim|mezclilla)/i}).first()).toBeVisible();await page.getByRole('button',{name:/Abrir género.*(Denim|mezclilla)/i}).first().click()}
-  else {await page.goto('/#item/fabric/denim'); expect(await page.evaluate(()=>{const main=document.querySelector('.center-panel')!;const right=document.querySelector('.sidebar-right .sidebar-scroll')!;return main.scrollHeight>main.clientHeight&&right.scrollHeight>right.clientHeight&&document.documentElement.scrollHeight<=innerHeight+1})).toBe(true)}
+  else {await page.goto('/#item/fabric/denim')}
   await expect(page.getByRole('heading',{level:1,name:/denim|mezclilla/i})).toBeVisible()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true)
+  if(width>=768){
+    const geometry=()=>page.evaluate(()=>{const main=document.querySelector('.center-panel')!;const right=document.querySelector('.sidebar-right .sidebar-scroll')!;return {main:[main.scrollHeight,main.clientHeight],right:[right.scrollHeight,right.clientHeight],document:[document.documentElement.scrollHeight,innerHeight]}})
+    await expect.poll(async()=>{const g=await geometry();return {main:g.main[0]>g.main[1],right:g.right[0]>g.right[1],document:g.document[0]<=g.document[1]+1}},{message:'Los tres paneles conservan desplazamiento independiente'}).toEqual({main:true,right:true,document:true})
+  }
   if([390,1440].includes(width)){await mkdir('test-results/evidencias',{recursive:true});await page.screenshot({path:'test-results/evidencias/'+info.project.name+'-'+width+'-laboratorio.png',fullPage:true});await page.goto('/');await expect(page.getByRole('heading',{name:'Cada gran creación comienza con una puntada.'})).toBeVisible();await page.screenshot({path:'test-results/evidencias/'+info.project.name+'-'+width+'-inicio.png',fullPage:true})}
  })
 }

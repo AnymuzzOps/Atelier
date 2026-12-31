@@ -155,9 +155,9 @@
 @media(min-width:768px){
  .app{height:100vh;height:100dvh;min-height:0;overflow:hidden}
  .topbar,.offline-banner{flex:0 0 auto}
- .main-grid{height:auto;flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr)}
+ .main-grid{height:auto;flex:1 1 0px;min-height:0;grid-template-rows:minmax(0,1fr);overflow:hidden}
  .center-panel,.sidebar-scroll{min-height:0;overflow-y:auto}
- .sidebar{min-height:0}
+ .sidebar{min-height:0;height:auto;overflow:hidden}
 }
 .featured-grid .fabric-card{position:relative;align-items:stretch;padding:10px}
 .featured-grid .fabric-select{flex-direction:column;align-items:stretch;gap:10px;padding:0;min-width:0}

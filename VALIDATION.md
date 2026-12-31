@@ -10,8 +10,19 @@
 - Manifest PWA en modo standalone y archivos locales 192, 512 y 180 px presentes.
 - Contraste calculado de los pares base de diseño: texto/fondo 11,65:1 en claro y 13,25:1 en oscuro, texto secundario/fondo 5,40:1 y 8,79:1; los pares de estado verde, amarillo y rojo superan 4,5:1. Esto es análisis de tokens, no auditoría completa del DOM.
 
-## Pruebas ejecutadas en GitHub Actions
+## Validación de producción aprobada
 
-La ejecución en GitHub Actions confirmó los nueve controles de datos, los veinte tests unitarios de Vitest, TypeScript y Vite build de producción. También superó el flujo de color, cuaderno, navegación de compatibilidad, comparador, academia, modo oscuro y PWA offline tanto en Chromium como WebKit. Se detectó y corrigió un problema de geometría de los paneles independientes para escritorio; está en proceso de revalidación.
+Ejecución [Validar Atelier #52896953604](https://github.com/AnymuzzOps/Atelier/actions/runs/52896953604), commit `73f3930a432c1e73ad98243ae158ff73f319de3a`:
 
-Consulta el estado de la última [ejecución CI](https://github.com/AnymuzzOps/Atelier/actions). El workflow guarda capturas, reportes y el build de producción. No se ha probado la instalación en un teléfono físico ni hecho una auditoría exhaustiva de enlaces externos.
+- 9 controles del catálogo y reglas de datos aprobados.
+- 20 de 20 tests unitarios de Vitest aprobados.
+- TypeScript sin errores y compilación Vite de producción aprobada.
+- 28 de 28 pruebas Playwright aprobadas en Chromium y WebKit: 320, 375, 390, 430, 768, 1024, 1440 y 1920 px; scroll independiente en escritorio y apertura de railes en tablet; ausencia de desplazamiento horizontal.
+- Validación de laboratorio cromático, persistencia de notas/favoritos, comparador, academia y progreso, importación/exportación JSON, navegación de compatibilidades, tema oscuro, funcionamiento offline tras primera carga, manifest, iconos y service worker, y consola sin errores de aplicación en el flujo probado.
+- Capturas de escritorio 1440 px y móvil 390 px disponibles en los artefactos `atelier-capturas` y `atelier-validacion`.
+
+## Limitaciones de validación
+
+La instalación física en iPhone y Android no se probó; WebKit y Chromium verifican los motores de navegador, no un dispositivo físico. Las fuentes externas se enlazan mediante HTTPS, pero no se ejecutó una comprobación exhaustiva de disponibilidad de cada URL. El contraste de tokens base fue comprobado; no constituye una auditoría WCAG completa. Las propiedades textiles se presentan como aproximaciones educativas, y las texturas son simulaciones SVG.
+
+La publicación automática se realiza tras una validación exitosa de un push al repositorio principal. Ver el estado de [GitHub Pages](https://github.com/AnymuzzOps/Atelier/actions).

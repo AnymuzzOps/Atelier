@@ -16,7 +16,7 @@ for(const width of viewports){
   await page.getByRole('button',{name:'Elegir Lino',exact:true}).click()
   await expect(page.getByRole('heading',{name:'Lino',exact:true})).toBeVisible()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
-  if([390,1440].includes(width)){await mkdir('test-results/evidencias',{recursive:true});await page.goto('/#item/fabric/denim');await expect(page.getByRole('heading',{name:/denim|mezclilla/i})).toBeVisible();await page.screenshot({path:'test-results/evidencias/'+info.project.name+'-'+width+'-hero.png',fullPage:true})}
+  if([390,1440].includes(width)){await mkdir('test-results/evidencias',{recursive:true});await page.goto('/#item/fabric/denim');await expect(page.getByRole('heading',{name:/denim|mezclilla/i})).toBeVisible();if(info.project.name==='chromium')await expect(page.locator('.model-active canvas')).toHaveAttribute('data-atlas','ready');await page.screenshot({path:'test-results/evidencias/'+info.project.name+'-'+width+'-hero.png',fullPage:true})}
  })
 }
 test('ruleta y movimiento 3D, calibres, máquinas y texturas generadas',async({page,request},info)=>{
@@ -33,7 +33,7 @@ test('ruleta y movimiento 3D, calibres, máquinas y texturas generadas',async({p
  await stage.focus();await stage.press('ArrowRight')
  await expect(stage).not.toHaveAttribute('data-yaw',yaw!)
  const zoom=await stage.getAttribute('data-zoom')
- await stage.press('+')
+ await stage.dblclick()
  await expect(stage).not.toHaveAttribute('data-zoom',zoom!)
  expect((await request.get('/material-atlas.jpg')).ok()).toBe(true)
  if(info.project.name==='chromium'){

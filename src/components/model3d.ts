@@ -147,7 +147,7 @@ const atlasTiles=[0,1,2,3,4,2,2,5,5,6,7,8,9,8,7,10,10,11,12,13,14,15,15,14,1,3]
 let atlasImage:HTMLImageElement|undefined,atlasReady=false
 const atlasCallbacks=new Set<()=>void>()
 function subscribeAtlas(f:()=>void){atlasCallbacks.add(f);if(atlasReady){f();return()=>atlasCallbacks.delete(f)}if(!atlasImage){atlasImage=new Image();atlasImage.onload=()=>{atlasReady=true;for(const cb of atlasCallbacks)cb()};atlasImage.src=import.meta.env.BASE_URL+'material-atlas.jpg'}return()=>atlasCallbacks.delete(f)}
-export function createRenderer(canvas:HTMLCanvasElement){
+export function createRenderer(canvas:HTMLCanvasElement,onTextureReady?:()=>void){
  const gl=canvas.getContext('webgl',{alpha:true,antialias:true,preserveDrawingBuffer:true});if(!gl)return null
  const shader=(type:number,source:string)=>{const s=gl.createShader(type)!;gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){gl.deleteShader(s);throw new Error('Shader 3D no disponible')}return s}
  const v=shader(gl.VERTEX_SHADER,vs),f=shader(gl.FRAGMENT_SHADER,fs),program=gl.createProgram()!;gl.attachShader(program,v);gl.attachShader(program,f);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error('Visor no disponible');gl.useProgram(program)
@@ -156,7 +156,22 @@ export function createRenderer(canvas:HTMLCanvasElement){
  const uniform=(name:string)=>gl.getUniformLocation(program,name)
  const angle=uniform('uAngle'),zoom=uniform('uZoom'),aspect=uniform('uAspect'),pattern=uniform('uPattern'),tile=uniform('uTile'),time=uniform('uTime'),motion=uniform('uMotion'),drape=uniform('uDrape'),atlas=uniform('uAtlas'),atlasFlag=uniform('uAtlasReady')
  const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([128,128,128,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.uniform1i(atlas,0)
- const unsub=subscribeAtlas(()=>{if(disposed||!atlasImage)return;gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlasImage);ready=1})
+ const unsub=subscribeAtlas(()=>{if(disposed||!atlasImage)return;gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlasImage);ready=1;onTextureReady?.()})
  gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0)
- return {mesh(m:Mesh){gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.data),gl.STATIC_DRAW);count=m.data.length/12},draw(x:number,y:number,z:number,p:number,t=0,move=0,drapeValue=.6,preview=false){const d=preview?1:Math.min(devicePixelRatio||1,1.7);const w=Math.max(1,Math.round(canvas.clientWidth*d)),h=Math.max(1,Math.round(canvas.clientHeight*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h};gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform2f(angle,x,y);gl.uniform1f(zoom,z);gl.uniform1f(aspect,w/h);gl.uniform1i(pattern,p);gl.uniform1f(tile,atlasTiles[p]||0);gl.uniform1f(time,t);gl.uniform1f(motion,move);gl.uniform1f(drape,drapeValue);gl.uniform1f(atlasFlag,ready);gl.drawArrays(gl.TRIANGLES,0,count)},dispose(){disposed=true;unsub();gl.deleteTexture(tex);gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.deleteShader(v);gl.deleteShader(f);queueMicrotask(()=>{if(!canvas.isConnected)gl.getExtension("WEBGL_lose_context")?.loseContext()})}}
+ return {mesh(m:Mesh){gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.data),gl.STATIC_DRAW);count=m.data.length/12},draw(x:number,y:number,z:number,p:number,t=0,move=0,drapeValue=.6,preview=false){const d=preview?1:Math.min(devicePixelRatio||1,1.7);const w=Math.max(1,Math.round((canvas.clientWidth||canvas.width||256)*d)),h=Math.max(1,Math.round((canvas.clientHeight||canvas.height||256)*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h};gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform2f(angle,x,y);gl.uniform1f(zoom,z);gl.uniform1f(aspect,w/h);gl.uniform1i(pattern,p);gl.uniform1f(tile,atlasTiles[p]||0);gl.uniform1f(time,t);gl.uniform1f(motion,move);gl.uniform1f(drape,drapeValue);gl.uniform1f(atlasFlag,ready);canvas.dataset.atlas=ready?'ready':'loading';gl.drawArrays(gl.TRIANGLES,0,count)},dispose(){disposed=true;unsub();gl.deleteTexture(tex);gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.deleteShader(v);gl.deleteShader(f);queueMicrotask(()=>{if(!canvas.isConnected)gl.getExtension("WEBGL_lose_context")?.loseContext()})}}
+}
+
+// One shared scratch context produces static floating previews. Only the selected
+// object keeps a real-time renderer, avoiding five concurrent WebGL contexts.
+let thumbCanvas:HTMLCanvasElement|undefined,thumbRenderer:ReturnType<typeof createRenderer>|undefined
+const thumbCache=new Map<string,string>()
+function waitAtlas(){if(atlasReady)return Promise.resolve();return new Promise<void>(resolve=>{let off:()=>void=()=>{};const done=()=>{off();resolve()};off=subscribeAtlas(done);setTimeout(done,2200)})}
+export async function floatingPreview(kind:'fabric'|'needle'|'machine',entity:Fabric|Needle|Machine,color:string):Promise<string>{
+ const key=kind+':'+entity.id+':'+color;const known=thumbCache.get(key);if(known)return known
+ if(kind==='fabric')await waitAtlas()
+ if(!thumbCanvas){thumbCanvas=document.createElement('canvas');thumbCanvas.width=260;thumbCanvas.height=220;thumbRenderer=createRenderer(thumbCanvas)}
+ if(!thumbRenderer)return ''
+ const mesh=kind==='fabric'?fabricMesh(entity as Fabric,color,false,true):kind==='needle'?needleMesh(entity as Needle,80):machineMesh(entity as Machine)
+ thumbRenderer.mesh(mesh);thumbRenderer.draw(kind==='fabric'?-.40:kind==='needle'?.18:-.45,.17,1.03,kind==='fabric'?patternIndex((entity as Fabric).texture):0,0,0,.6,true)
+ const data=thumbCanvas.toDataURL('image/png');thumbCache.set(key,data);if(thumbCache.size>40)thumbCache.delete(thumbCache.keys().next().value!);return data
 }

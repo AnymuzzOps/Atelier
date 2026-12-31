@@ -27,7 +27,7 @@ npm run preview
 - 17 lecciones progresivas y 34 preguntas con explicación y progreso persistente; glosario con 23 conceptos.
 - Buscador global y filtros textiles; comparación de hasta tres fichas del mismo tipo.
 - Favoritos, notas, colores, combinaciones, historial, exportación e importación JSON validada.
-- Atelier Studio: un Home minimalista con ruleta de referencias a la izquierda (ratón, teclado, arrastre y versión móvil horizontal), selector de categorías y visor WebGL rotatorio con zoom. Las fichas completas, academia y cuaderno se abren en ventanas dentro del Home; tema claro/oscuro.
+- Atelier inmersivo: un solo hero negro, ruleta de objetos flotantes, ficha centrada y selección de géneros, agujas o máquinas. El objeto activo se anima, rota con arrastre y se amplía con doble toque o gesto de pinza; las fichas completas se abren tocando el nombre. Las antiguas rutas enlazan al contenido educativo.
 - PWA con manifest, iconos y precaché versionada de los recursos de producción. Las fuentes se consultan en línea; todo el contenido educativo de las fichas está en el código local.
 
 ## Arquitectura
@@ -37,7 +37,7 @@ npm run preview
 - `src/catalog.ts`: consulta de entidades, búsqueda global y resolución de referencias.
 - `src/components/`: componentes de interfaz, textura, laboratorio, detalles, aprendizaje, comparador, cuaderno.
 - `src/App.tsx`: estado y navegación compatible con enlaces antiguos; Home único y ventanas de contenido complementario.
-- `src/components/Studio.tsx`, `StudioModel.tsx`, `model3d.ts`: ruleta, geometría 3D, materiales WebGL, medidas, color y controles de rotación/zoom; alternativa 2D si WebGL no está disponible.
+- `src/components/Studio.tsx`, `StudioModel.tsx`, `model3d.ts`: ruleta, geometría WebGL con movimiento de tela, texturas generadas, iluminación, máquinas con partes y acabados detallados, miniaturas compartidas y alternativa 2D.
 - `src/styles.css` y `src/app-extra.css`: diseño y responsive; Tailwind CSS 4.
 - `vite.config.ts`: base relativa para subdirectorios y generación de service worker con recursos compilados.
 - `tests/`: pruebas unitarias y de navegador. Las evidencias se guardan en `test-results/evidencias/` al ejecutar Playwright.
@@ -77,7 +77,7 @@ El cuaderno se guarda con LocalStorage, no se transmite a un servidor. La funci�
 
 ## Rigurosidad educativa
 
-Todas las fichas enlazan sus referencias técnicas. La compatibilidad depende de la estructura y gramaje del género, calibre, punta y sistema de aguja, hilo, capas, puntada y modelo de máquina. Las propiedades 1–5 son escalas didácticas relativas para variantes habituales, no resultados de ensayos normalizados; una fibra no determina por sí sola un tejido. Revisa la etiqueta y el manual del fabricante; prueba siempre en un retazo. Las muestras SVG y los modelos WebGL de las telas son simulaciones didácticas originales, no fotografías de telas ni representaciones microscópicas. Se distinguen patrones de textura y caída; los modelos 3D de agujas y máquinas no están a escala. Se indica el diámetro nominal NM y la longitud cabo-ojo de las variantes domésticas documentadas por SCHMETZ, no un largo total universal. El color real depende del tinte, iluminación y pantalla. Las ilustraciones de maquinaria y agujas son esquemas originales, no planos ni indicaciones de montaje.
+Todas las fichas enlazan sus referencias técnicas. La compatibilidad depende de la estructura y gramaje del género, calibre, punta y sistema de aguja, hilo, capas, puntada y modelo de máquina. Las propiedades 1–5 son escalas didácticas relativas para variantes habituales, no resultados de ensayos normalizados; una fibra no determina por sí sola un tejido. Revisa la etiqueta y el manual del fabricante; prueba siempre en un retazo. Las muestras SVG y los modelos WebGL de las telas son simulaciones didácticas originales. El atlas local `public/material-atlas.jpg` se creó con generación de imagen y contiene muestras de aspecto macrofotográfico, no fotografías reales o microscopía. Los materiales se recolorean y animan en geometría 3D; el modo de movimiento reducido desactiva la animación. Se distinguen patrones de textura y caída; los modelos 3D de agujas y máquinas no están a escala. Se indica el diámetro nominal NM y la longitud cabo-ojo de las variantes domésticas documentadas por SCHMETZ, no un largo total universal. El color real depende del tinte, iluminación y pantalla. Las ilustraciones de maquinaria y agujas son esquemas originales, no planos ni indicaciones de montaje.
 
 ## Licencias y recursos
 

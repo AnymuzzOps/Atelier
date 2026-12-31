@@ -34,3 +34,7 @@ Validación [#52898830861](https://github.com/AnymuzzOps/Atelier/actions/runs/52
 ## Hero inmersivo negro — revisión según boceto
 
 Ejecución [#52901961738](https://github.com/AnymuzzOps/Atelier/actions/runs/52901961738), commit `81c3fdd95973947e9979d643d4cf47efafa91835`: 9 comprobaciones de datos, 20 pruebas unitarias, TypeScript y Vite aprobados; 30 pruebas Playwright aprobadas (Chromium y WebKit). Hero negro, ruleta por rueda/teclado, selección, rotación y zoom, textura local cargada, animación y respeto por movimiento reducido, ocho anchos, modelos de agujas/máquinas, color, cuaderno y PWA offline (incluido el atlas). [Publicación y verificación HTTP](https://github.com/AnymuzzOps/Atelier/actions/runs/52902160334) aprobadas. Capturas de WebKit verificadas. Los modelos y el atlas son generados, no mediciones ni fotografías de materiales y equipos físicos.
+
+### Revisión de selección visual en Chromium
+
+La ejecución [#52902614348](https://github.com/AnymuzzOps/Atelier/actions/runs/52902614348) y el [despliegue #52902859471](https://github.com/AnymuzzOps/Atelier/actions/runs/52902859471) fueron exitosos. Se verificó visualmente la desaparición de los resaltados rosados de selección en las miniaturas de agujas y máquinas. Se mantuvieron la rotación, el zoom, los gestos, el atlas de texturas y el hero negro.

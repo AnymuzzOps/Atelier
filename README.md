@@ -1,6 +1,6 @@
-# Atelier · Aprende, crea y cose
+# Atelier · Nagoya SM698 (12 puntadas)
 
-Aplicación educativa de costura en español de Chile y Latinoamérica. El catálogo, las ilustraciones, las reglas y el cuaderno funcionan sin cuentas, sin API, sin base de datos externa ni publicidad.
+Aplicación educativa de costura en español de Chile y Latinoamérica, centrada en la máquina doméstica Nagoya SM698 de 12 puntadas (variante confirmada). El catálogo, las ilustraciones, las reglas y el cuaderno funcionan sin cuentas, sin API, sin base de datos externa ni publicidad.
 
 ## Inicio rápido
 
@@ -27,7 +27,7 @@ npm run preview
 - 17 lecciones progresivas y 34 preguntas con explicación y progreso persistente; glosario con 23 conceptos.
 - Buscador global y filtros textiles; comparación de hasta tres fichas del mismo tipo.
 - Favoritos, notas, colores, combinaciones, historial, exportación e importación JSON validada.
-- Atelier inmersivo: un solo hero negro, ruleta de objetos flotantes, ficha centrada y selección de géneros, agujas o máquinas. El objeto activo se anima, rota con arrastre y se amplía con doble toque o gesto de pinza; las fichas completas se abren tocando el nombre. Las antiguas rutas enlazan al contenido educativo.
+- Atelier inmersivo: hero negro, ruleta flotante de géneros, agujas domésticas y 11 prensatelas. Toca y arrastra la tela para plegarla localmente; se relaja suavemente al soltarla.
 - PWA con manifest, iconos y precaché versionada de los recursos de producción. Las fuentes se consultan en línea; todo el contenido educativo de las fichas está en el código local.
 
 ## Arquitectura
@@ -37,7 +37,7 @@ npm run preview
 - `src/catalog.ts`: consulta de entidades, búsqueda global y resolución de referencias.
 - `src/components/`: componentes de interfaz, textura, laboratorio, detalles, aprendizaje, comparador, cuaderno.
 - `src/App.tsx`: estado y navegación compatible con enlaces antiguos; Home único y ventanas de contenido complementario.
-- `src/components/Studio.tsx`, `StudioModel.tsx`, `model3d.ts`: ruleta, geometría WebGL con movimiento de tela, texturas generadas, iluminación, máquinas con partes y acabados detallados, miniaturas compartidas y alternativa 2D.
+- `src/components/Studio.tsx`, `StudioModel.tsx`, `model3d.ts`: ruleta, WebGL con contacto textil amortiguado y textura local, zoom y rotación. `FootIllustration.tsx` muestra ilustraciones orientativas de los accesorios.
 - `src/styles.css` y `src/app-extra.css`: diseño y responsive; Tailwind CSS 4.
 - `vite.config.ts`: base relativa para subdirectorios y generación de service worker con recursos compilados.
 - `tests/`: pruebas unitarias y de navegador. Las evidencias se guardan en `test-results/evidencias/` al ejecutar Playwright.
@@ -86,3 +86,10 @@ Los patrones SVG, iconos y textos de la aplicación son originales para este pro
 ## Estado de verificación
 
 El pipeline de GitHub Actions ya comprobó los datos (9 controles), TypeScript, la compilación de producción y 20 pruebas unitarias y 30 pruebas de navegador. Consulta [VALIDATION.md](VALIDATION.md) y la última ejecución de [Actions](https://github.com/AnymuzzOps/Atelier/actions) para ver los resultados del navegador y la publicación.
+
+## Guía específica de la Nagoya SM698
+
+- 64 recetas por género y tipo de aguja: calibre, patrón recomendado para unión y remate, largo orientativo, tensión, prensatelas y pasos para probar/coser. No se inventan números del selector ni un dial de ancho independiente.
+- 11 prensatelas ilustrados; universal zigzag y ojal de cuatro pasos incluidos según el manual. Los nueve accesorios restantes exigen confirmación de compatibilidad por Nagoya, no solo parecido del anclaje.
+- El manual del distribuidor confirma largo de 0 a 3,6 y tensión superior habitual 3–4. No especifica el código exacto del sistema de aguja. Los rangos son orientativos, se prueban con las capas e hilos reales y no amplían las capacidades de una máquina doméstica.
+- [Manual original SM698 (PDF)](https://cdn.shopify.com/s/files/1/0681/7769/0816/files/nagoya_sm698_IM_240711.pdf?v=1760018809). El nombre Atelier abre la guía de la máquina. Los nombres de las referencias y «Cómo coser y ajustar» abren fichas completas.

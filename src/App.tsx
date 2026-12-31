@@ -74,7 +74,7 @@ export default function App(){
  const [installPrompt,setInstallPrompt]=useState<(Event & {prompt:()=>Promise<void>;userChoice:Promise<{outcome:string}>})|null>(null)
  const centerRef=useRef<HTMLElement>(null),searchRef=useRef<HTMLDivElement>(null)
  const notify=useCallback((v:string)=>{setToast(v);if(toastTimer.current)clearTimeout(toastTimer.current);toastTimer.current=setTimeout(()=>setToast(''),3300)},[])
- useEffect(()=>{document.documentElement.dataset.theme='dark';const saved=saveState(state);if(!saved)console.warn('Atelier: el almacenamiento local no está disponible.')},[state])
+ useEffect(()=>{document.documentElement.dataset.theme='light';const saved=saveState(state);if(!saved)console.warn('Atelier: el almacenamiento local no está disponible.')},[state])
  useEffect(()=>{const close=(e:PointerEvent)=>{if(!searchRef.current?.contains(e.target as Node))setSearchOpen(false)};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close)},[])
  useEffect(()=>{const fn=()=>setRoute(routeFromHash());window.addEventListener('hashchange',fn);return ()=>window.removeEventListener('hashchange',fn)},[])
  useEffect(()=>{centerRef.current?.scrollTo({top:0,behavior:'auto'});window.scrollTo({top:0,behavior:'auto'})},[route.view,route.kind,route.ref?.id,route.ref?.kind])
@@ -118,7 +118,7 @@ export default function App(){
   return <HomePage state={state} navigate={navigate} open={open} onFavorite={favorite}/>
  }
  async function install(){if(installPrompt){try{await installPrompt.prompt();await installPrompt.userChoice;setInstallPrompt(null)}catch{setInstallInfo(true)}}else setInstallInfo(true)}
- return <div className="atelier-studio-app immersive-app" data-theme="dark">
+ return <div className="atelier-studio-app immersive-app" data-theme="light">
  <main id="contenido" ref={centerRef} className="immersive-main"><Studio kind={studioKind} entity={studioEntity} state={state} fabricContext={fabricContext} recipeNeedle={recipeNeedle} onRecipeNeedle={setRecipeNeedle} onKind={chooseKind} onPick={pickStudio} onColor={rgb} onDetails={()=>setDetailsOpen(true)} onMachine={()=>setMachineOpen(true)}/></main>
  {detailsOpen&&<Modal title="Ficha Nagoya SM698" onClose={()=>setDetailsOpen(false)}>{studioKind==='foot'?<FootGuide foot={selectedFoot} onFabric={id=>open({kind:'fabric',id})}/>:studioKind==='fabric'?<><RecipeGuide f={studioEntity as Fabric} needleId={recipeNeedle} onNeedle={setRecipeNeedle} onFoot={openFoot}/><FabricDetail f={studioEntity as Fabric} {...common} focusNagoya onColor={hex=>rgb(studioEntity.id,hex)} onSavePair={(a,b)=>savePair(studioEntity.id,a,b)}/></>:<><RecipeGuide f={fabricContext} needleId={studioEntity.id} onNeedle={id=>open({kind:'needle',id})} onFoot={openFoot}/><NeedleDetail n={studioEntity as Needle} {...common} focusNagoya/></>}</Modal>}
  {(machineOpen||route.view==='nagoya')&&<Modal title="Mi Nagoya" onClose={()=>{setMachineOpen(false);if(route.view==='nagoya')navigate({view:'home'})}}><MachineGuide/></Modal>}

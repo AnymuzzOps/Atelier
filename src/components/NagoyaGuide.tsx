@@ -1,3 +1,4 @@
+import FootPhoto,{FootPhotoCredit} from './FootPhoto'
 import type {Fabric,Needle,Source} from '../data/types'
 import {fabrics,needles} from '../catalog'
 import {presserFeet,recommendNagoya,type PresserFoot,type NagoyaAdvice} from '../data/nagoya'
@@ -51,7 +52,7 @@ export function RecipeGuide({f,needleId,onNeedle,onFoot}:{f:Fabric;needleId?:str
 }
 export function FootGuide({foot,onFabric}:{foot:PresserFoot;onFabric:(id:string)=>void}){
  const recommended=fabrics.filter(f=>{const a=recommendNagoya(f);return a.status!=='avoid'&&a.footIds.includes(foot.id)})
- return <section className="nagoya-guide"><p className="guide-eyebrow">PRENSATELAS · SM698</p><h2>{foot.name}</h2><p>{foot.description}</p>
+ return <section className="nagoya-guide"><p className="guide-eyebrow">PRENSATELAS · SM698</p><h2>{foot.name}</h2><div className="guide-foot-photo"><FootPhoto key={foot.id} foot={foot}/></div><FootPhotoCredit foot={foot}/><p>{foot.description}</p>
  <h3>Aplicaciones</h3><ul>{foot.uses.map((s,i)=><li key={i}>{s}</li>)}</ul>
  <h3>Patrones de puntada</h3><div className="guide-foot-links">{foot.stitches.map((s,i)=><span key={i}><StitchSymbol name={s}/>{s}</span>)}</div>
  <h3>Compatibilidad con tu Nagoya</h3><p>{foot.compatibility}</p><h3>Cómo instalarlo</h3><ol className="guide-steps">{foot.installation.map((s,i)=><li key={i}>{s}</li>)}</ol>

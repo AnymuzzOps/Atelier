@@ -1,11 +1,11 @@
-import {useEffect,useRef,useState,type CSSProperties,type PointerEvent} from 'react'
+import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {fabrics} from '../catalog'
-import {type PersonalState} from '../services'
+import {includesQuery,type PersonalState} from '../services'
 import type {Fabric,Needle} from '../data/types'
 import {presserFeet,recommendNagoya,type PresserFoot} from '../data/nagoya'
 import {RecipeSummary,safeNeedles} from './NagoyaGuide'
 import StudioModel from './StudioModel'
-import FootIllustration from './FootIllustration'
+import FootPhoto,{FootPhotoCredit} from './FootPhoto'
 export type StudioKind='fabric'|'needle'|'foot'
 export type StudioEntity=Fabric|Needle|PresserFoot
 const categories=[{kind:'fabric',label:'Géneros'},{kind:'needle',label:'Agujas'},{kind:'foot',label:'Prensatelas'}] as const
@@ -15,25 +15,32 @@ const gaugeMap:Record<string,number[]>={universal:[65,70,75,80,90,100],jersey:[7
 const gaugeUS:Record<number,number>={60:8,65:9,70:10,75:11,80:12,90:14,100:16}
 const systems:Record<string,string>={universal:'130/705 H',jersey:'130/705 H SUK',stretch:'130/705 H-S',jeans:'130/705 H-J',microtex:'130/705 H-M',cuero:'130/705 H LL',bordado:'130/705 H-E',quilting:'130/705 H-Q',topstitch:'130/705 H-N'}
 const refSchmetz='https://www.schmetz.com/mm/media/web/7_tochtergesellschaften/bilder_18/schmetz/pdfs_4/datenblaetter/gegenueberstellung/Schmetz_DB_Gegenueberstellung_ES.pdf'
-const wrap=(i:number,n:number)=>((i%n)+n)%n
 const getColor=(kind:StudioKind,e:StudioEntity,state:PersonalState)=>kind==='fabric'?state.colors[e.id]||(e as Fabric).color:'#D7DCE0'
 function Model({kind,e,state,gauge,preview=false}:{kind:StudioKind;e:StudioEntity;state:PersonalState;gauge?:number;preview?:boolean}){
- return kind==='foot'?<FootIllustration foot={e as PresserFoot} preview={preview}/>:<StudioModel kind={kind} entity={e as Fabric|Needle} color={getColor(kind,e,state)} gauge={gauge} preview={preview}/>
+ return kind==='foot'?<FootPhoto foot={e as PresserFoot} preview={preview}/>:<StudioModel kind={kind} entity={e as Fabric|Needle} color={getColor(kind,e,state)} gauge={gauge} preview={preview}/>
+}
+function Preview({kind,e,state}:{kind:StudioKind;e:StudioEntity;state:PersonalState}){
+ const ref=useRef<HTMLDivElement>(null),[visible,setVisible]=useState(false)
+ useEffect(()=>{const el=ref.current;if(!el)return;const io=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){setVisible(true);io.disconnect()}},{rootMargin:'100px'});io.observe(el);return()=>io.disconnect()},[])
+ return <div className="gallery-preview-visual" ref={ref}>{visible&&<Model kind={kind} e={e} state={state} preview/>}</div>
 }
 function GalleryWheel({kind,selected,state,onPick,gauge}:{kind:StudioKind;selected:StudioEntity;state:PersonalState;onPick:(kind:StudioKind,id:string)=>void;gauge:number}){
- const entries=lists[kind],active=Math.max(0,entries.findIndex(e=>e.id===selected.id)),wheel=useRef<HTMLDivElement>(null),lastWheel=useRef(0),drag=useRef<{x:number;y:number}|null>(null),suppressClick=useRef(false)
- const step=(delta:number)=>onPick(kind,entries[wrap(active+delta,entries.length)].id)
- const latest=useRef(step);latest.current=step
- useEffect(()=>{const el=wheel.current;if(!el)return;const handler=(e:WheelEvent)=>{e.preventDefault();const delta=e.deltaY||e.deltaX,now=Date.now();if(Math.abs(delta)>3&&now-lastWheel.current>145){lastWheel.current=now;latest.current(delta>0?1:-1)}};el.addEventListener('wheel',handler,{passive:false});return()=>el.removeEventListener('wheel',handler)},[])
- const start=(e:PointerEvent<HTMLDivElement>)=>{drag.current={x:e.clientX,y:e.clientY};suppressClick.current=false}
- const end=(e:PointerEvent<HTMLDivElement>)=>{const v=drag.current;drag.current=null;if(!v)return;const dx=e.clientX-v.x,dy=e.clientY-v.y,delta=Math.abs(dy)>=Math.abs(dx)?dy:dx;if(Math.abs(delta)>25){suppressClick.current=true;step(delta>0?-Math.min(4,Math.ceil(Math.abs(delta)/115)):Math.min(4,Math.ceil(Math.abs(delta)/115)));setTimeout(()=>suppressClick.current=false,200)}}
- return <section className="gallery-rail" aria-label="Ruleta del catálogo">
- <div ref={wheel} className="gallery-wheel" role="group" tabIndex={0} aria-label="Gira o desliza para explorar referencias" onPointerDown={start} onPointerUp={end} onPointerCancel={()=>drag.current=null} onKeyDown={e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowDown'||e.key==='ArrowRight'?1:-1)}}}>
-  {[-2,-1,0,1,2].map(offset=>{const e=entries[wrap(active+offset,entries.length)],style={'--offset':offset,'--abs':Math.abs(offset)} as CSSProperties;return offset===0?
-  <div key={kind+e.id} className="gallery-object gallery-selected" style={style} aria-current="true"><Model kind={kind} e={e} state={state} gauge={gauge}/></div>:
-  <button key={kind+e.id} className="gallery-object gallery-preview" style={style} aria-label={'Elegir '+e.name} onClick={()=>{if(!suppressClick.current)onPick(kind,e.id)}}><Model kind={kind} e={e} state={state} preview/></button>})}
+ const [query,setQuery]=useState('')
+ const entries=lists[kind],filtered=entries.filter(e=>includesQuery(query,[e.name,e.id,...e.aliases])),active=Math.max(0,entries.findIndex(e=>e.id===selected.id)),wheel=useRef<HTMLDivElement>(null),selectedRow=useRef<HTMLDivElement>(null)
+ // Scroll real contents, not a simulated five-item wheel. No touch handler
+ // intercepts scrolling on previews, labels or the generous side gutter.
+ useLayoutEffect(()=>{const el=wheel.current,row=selectedRow.current;if(!el||!row)return;el.scrollTop=Math.max(0,row.offsetTop-(el.clientHeight-row.offsetHeight)/2)},[kind,selected.id])
+ useEffect(()=>setQuery(''),[kind])
+ const choose=(id:string)=>onPick(kind,id)
+ const step=(delta:number)=>{const i=filtered.findIndex(e=>e.id===selected.id);const next=filtered[Math.max(0,Math.min(filtered.length-1,i+delta))];if(next)choose(next.id)}
+ return <section className="gallery-rail" aria-label="Catálogo vertical">
+ <label className="gallery-search"><span className="gallery-search-icon" aria-hidden="true">⌕</span><input type="search" value={query} onChange={e=>{setQuery(e.target.value);if(wheel.current)wheel.current.scrollTop=0}} placeholder={kind==='fabric'?'Buscar género':kind==='needle'?'Buscar aguja':'Buscar prensatelas'} aria-label={kind==='fabric'?'Buscar géneros':kind==='needle'?'Buscar agujas':'Buscar prensatelas'} /></label>
+ <div ref={wheel} className="gallery-wheel" role="group" tabIndex={0} aria-label="Desliza verticalmente para explorar referencias" onKeyDown={e=>{if(e.target!==e.currentTarget)return;if(['ArrowUp','ArrowDown','Home','End'].includes(e.key)){e.preventDefault();if(e.key==='Home'&&filtered[0])choose(filtered[0].id);else if(e.key==='End'&&filtered.length)choose(filtered[filtered.length-1].id);else step(e.key==='ArrowDown'?1:-1)}}}>
+ {filtered.length===0&&<p className="gallery-empty">Sin resultados</p>}{filtered.map(e=>e.id===selected.id?
+  <div key={kind+e.id} ref={selectedRow} className="gallery-object gallery-selected" aria-current="true"><div className="gallery-selected-visual"><Model kind={kind} e={e} state={state} gauge={gauge}/></div><span className="gallery-object-name">{e.name}</span></div>:
+  <button key={kind+e.id} className="gallery-object gallery-preview" aria-label={'Elegir '+e.name} onClick={()=>choose(e.id)}><Preview kind={kind} e={e} state={state}/><span className="gallery-object-name">{e.name}</span></button>)}
  </div>
- <div className="gallery-indicator"><span>{String(active+1).padStart(2,'0')}<i/> {String(entries.length).padStart(2,'0')}</span><small>{kind==='fabric'?'Toca la tela · desliza la ruleta':'Desliza para explorar'}</small></div>
+ <div className="gallery-indicator"><span>{String(active+1).padStart(2,'0')}<i/> {String(entries.length).padStart(2,'0')}</span><small>{query?filtered.length+' resultado(s)':'Desliza ↑ ↓ · toca para elegir'}</small></div>
  </section>
 }
 function FabricColors({color,onColor}:{color:string;onColor:(v:string)=>void}){
@@ -47,7 +54,7 @@ function NeedleFacts({n,gauge,onGauge,fabric,onDetails}:{n:Needle;gauge:number;o
 }
 function FootFacts({foot,onDetails}:{foot:PresserFoot;onDetails:()=>void}){
  const original=['universal','ojal'].includes(foot.id)
- return <><div className={'foot-compat '+(original?'original':'optional')}>{original?'Incluido en tu SM698':'Accesorio: verificar compatibilidad'}</div><dl className="gallery-facts"><div><dt>Usos</dt><dd>{foot.uses.slice(0,2).join(' · ')}</dd></div><div><dt>Puntada</dt><dd>{foot.stitches[0]}</dd></div></dl><span className="gallery-muted">{original?'Instalación por encaje según manual.':'No se ha confirmado que encaje en esta máquina. Usa solo accesorios aprobados por Nagoya.'}</span><button className="recipe-more" onClick={onDetails}>Cómo usar e instalar <span aria-hidden="true">↗</span></button></>
+ return <><div className={'foot-compat '+(original?'original':'optional')}>{original?'Incluido en tu SM698':'Accesorio: verificar compatibilidad'}</div><dl className="gallery-facts"><div><dt>Usos</dt><dd>{foot.uses.slice(0,2).join(' · ')}</dd></div><div><dt>Puntada</dt><dd>{foot.stitches[0]}</dd></div></dl><span className="gallery-muted">{original?'Instalación por encaje según manual.':'No se ha confirmado que encaje en esta máquina. Usa solo accesorios aprobados por Nagoya.'}</span><FootPhotoCredit foot={foot}/><button className="recipe-more" onClick={onDetails}>Cómo usar e instalar <span aria-hidden="true">↗</span></button></>
 }
 type Props={kind:StudioKind;entity:StudioEntity;state:PersonalState;fabricContext:Fabric;recipeNeedle?:string;onRecipeNeedle:(id:string)=>void;onKind:(k:StudioKind)=>void;onPick:(k:StudioKind,id:string)=>void;onColor:(id:string,hex:string)=>void;onDetails:()=>void;onMachine:()=>void}
 export default function Studio({kind,entity,state,fabricContext,recipeNeedle,onRecipeNeedle,onKind,onPick,onColor,onDetails,onMachine}:Props){

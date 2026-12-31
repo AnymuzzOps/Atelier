@@ -34,6 +34,7 @@ test('ruleta y movimiento 3D, calibres, máquinas y texturas generadas',async({p
  await expect(stage).not.toHaveAttribute('data-yaw',yaw!)
  const zoom=await stage.getAttribute('data-zoom')
  await stage.dblclick()
+ expect(await page.evaluate(()=>window.getSelection()?.type!=='Range')).toBe(true)
  await expect(stage).not.toHaveAttribute('data-zoom',zoom!)
  expect((await request.get('/material-atlas.jpg')).ok()).toBe(true)
  if(info.project.name==='chromium'){

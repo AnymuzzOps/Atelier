@@ -75,3 +75,8 @@ html:has(.immersive-app), html:has(.immersive-app) body, html:has(.immersive-app
    the same way. Screen blending makes that black completely disappear. */
 .gallery-preview{mix-blend-mode:screen}
 .gallery-preview .floating-preview-img{background:#000;mix-blend-mode:screen}
+
+/* Dragging and double-tapping the objects must never select the image/text.
+   Chromium otherwise paints the selection as pink rectangular overlays. */
+.gallery-rail,.gallery-rail *{-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+.gallery-rail ::selection{background:transparent}
